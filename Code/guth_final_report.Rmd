@@ -1,0 +1,301 @@
+---
+title: "Guth_Final_Report"
+author: "Essie Hengeveld"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+library(tidyverse)
+library(ggplot2)
+library(haven)
+library(table1)
+library(readxl)
+library(here)
+library(dataMaid)
+
+```
+
+```{r Data Import, include = FALSE}
+df <- read.csv(here::here("dataRaw", "BIOS6621_Guth_data.csv"))
+
+#Save a backup copy
+df_backup <-df
+
+#Get the backup
+#df<- df_backup
+
+```
+
+
+```{r Tidy Variables, include = FALSE}
+df <- df %>%
+  dplyr::mutate(
+    across(c(AAC_clinical_grade, CPC_clinical_grade, HAC_clinical_grade, ICAC_clinical_grade, NC_clinical_grade, PC_clinical_grade, RCC_clinical_grade, AAC_Final_Course_Grade, CPC_Final_Course_Grade, EC_Final_Course_Grade, HAC_Final_Course_Grade, ICAC_Final_Course_Grade, MSK_Final_Course_Grade, NC_Final_Course_Grade, OBG_Final_Course_Grade, OPC_Final_Course_Grade, PC_Final_Course_Grade, RCC_Final_Course_Grade, OPC_Clin_Grade_Sub, OPC_Clin_Grade_Anes), 
+           ~ factor(.x, 
+                    levels = c(0,1,2,3,9),
+                    labels = c("Fail", "Pass", "High Pass", "Honors", "Pass with remediation"))
+           ))
+
+
+#Variables EC_clinical_grade and MSK_clinical_grade were in the codebook but not this dataset. 
+
+df<- df %>%
+  dplyr::mutate(URM = 
+      factor(URM,
+          levels = c(0,1,3),
+          labels = c("Non-URM", "URM", "Unknown"))
+  )
+
+df<- df %>%
+  dplyr::mutate(URM_AAMC = 
+      factor(URM_AAMC,
+          levels = c(0,1,3),
+          labels = c("Non-URiM", "URiM", "Unknown"))
+  )
+
+df<- df %>%
+  dplyr::mutate(
+    gender = factor(gender,
+                    levels = c("F", "M"),
+                    labels = c("Female", "Male"))
+  )
+
+#Some of the OSCE scores were saved as categorical variables. Resave as numeric. 
+df$P1SprBates_CommScore <- as.numeric(df$P1SprBates_CommScore)
+df$P2FallRamos_CommScore <- as.numeric (df$P2FallRamos_CommScore)
+df$P2FallRamos_OralPresScore <- as.numeric(df$P2FallRamos_OralPresScore)
+df$P2SpringSnelling_CommScore <- as.numeric(df$P2SpringSnelling_CommScore)
+
+
+```
+
+#Introduction 
+
+In addition to testing clinical knowledge and cognitive skills, medical students are assessed on hands-on clinical skills throughout their doctoral program. One such assessment of clinical skills is the Objective Structured Clinical Examination (OSCE), in which students interact with a simulated patient and may require gathering medical history, conducting a physical examination, and providing patient counseling. The OSCE is designed to gather objective data about clinical reasoning skills for each student (Park et al., 2015). However, despite the name, there is a subjective element to these assessments, which may allow for bias on the part of the evaluator. 
+
+The question for this study is "Do OSCE scores differ between students who are part of well-represented and under-represented groups at the CU Anschutz School of Medicine?" For the purposes of answering this question, the following racial/ethnic groups are considered under-represented in medicine: American Indian/Alaska Native (AI/AN), Hispanic, Vietnamese, Black/African American, and Native Hawaiian. Certain genders are also considered under-represented in medicine (URM).  
+
+
+#Methods
+
+##Study Design
+This is an exploratory cross-sectional study using data gathered from the school of medicine. OSCE scores, demographic information, and a variety of other academic outcomes have been compiled for students in the class of 2020  at the school of medicine. Student data have been aggregated across different disciplines within the school of medicine.   
+
+
+##Data
+The PI has used this newly gathered dataset to explore issues related to equity within the school of medicine. Data was gathered across different resources and databases at the School of Medicine and combined by Student ID. Data was provided by the investigator in a cleaned dataset (CSV file), restricted to relevant and possibly relevant variables. The dataset includes _____199 students (rows) and 52 variables. Categorical variables include eleven final and nine clinical course grades, constructed binary pass/fail exam scores, as well as demographic information, such as gender, race and ethnicity and a constructed variable for URM status. Continuous variables include STEP1 and STEP2 exam, and OSCE scores. 
+
+The primary outcome variables are the OSCE scores, formatted as “[P1or2][Season][ScenarioName][ComponentScore]” such as “P1SprBates_PhysExamScore”. Initial data checking reveals that ____ 39 students were missing all _____ 16 OSCE scores. The 39 missing cases vary across demographic variables, such as URM status, as well as test scores and class grades. These 39 will be excluded from the analysis, following a complete case analysis approach, leaving an analytical sample size of 160 students. 
+
+Additionally, after reducing the dataset to those with at least 1 OSCE score, there are ___________ 6 students with no available data for their race and ethnicity, currently coded as “unknown” for URM status. These must also be removed from the sample, as URM status is the primary explanatory variable. The final analytical sample size is  _____________ 154. 
+
+For this analysis, we will create three constructed OSCE variables: CommScore, PhysExamScore, and MedDocScore, which will be the mean of the Bates, Ramos, Payne, Hyde and Snelling scores for each component. If any participant is missing more than 2 of the component scores to create the mean, they will have a missing value for the constructed variable in question. Using the mean score across the five scenarios allows us to account for missing scenario scores in the case that a student has a score missing for one or two of the scenarios. This approach preserves more data. 
+
+The primary explanatory variable is URM status as defined by the School of Medicine, to improve interpretation and allow for more actionable recommendations based on the findings. No additional covariates are being considered for this exploratory analysis.
+
+###Table 1
+
+```{r Data Cleaning and Table 1, echo = FALSE}
+#Clean the data by removing the ones without OSCE scores
+osce_scores <- c("P1SprBates_PhysExamScore", 
+       "P1SprBates_CommScore",
+       "P1SprBates_MedDocScore", 
+       "P1FallBodySys_PhysExamScore", 
+       "P2FallRamos_PhysExamScore", 
+       "P2FallRamos_CommScore", 
+       "P2FallRamos_OralPresScore", 
+       "P2FallPayne_PhysExamScore", 
+       "P2FallPayne_CommScore", 
+       "P2FallPayne_MedDocScore", 
+       "P2SpringHyde_PhysExamScore", 
+       "P2SpringHyde_CommScore", 
+       "P2SpringHyde_MedDocScore", 
+       "P2SpringSnelling_PhysExamScore",
+       "P2SpringSnelling_CommScore",
+       "P2SpringSnelling_MedDocScore")
+
+df <- df %>%
+  dplyr::mutate(
+    missing_osce = rowSums(is.na(across(all_of(osce_scores))))
+  ) 
+
+df_reduced <- df %>%
+ dplyr:: filter(
+    missing_osce <16)
+
+summary(df_reduced$URM)
+
+#Clean the data by removing the Unknown URMs#
+
+df_final <- df_reduced %>%
+  dplyr::filter (URM != "Unknown")
+
+
+```
+
+ 
+
+```{r Mean Scores, echo = FALSE}
+
+df_final <- df_final %>%
+  mutate(
+    missing_commscore = rowSums(is.na(across(all_of(comm_scores)))),
+    missing_mdscore = rowSums(is.na(across(all_of(md_scores)))),
+    missing_pescore = rowSums(is.na(across(all_of(pe_scores)))),
+
+    mean_comm = if_else(
+      missing_commscore <= 2,
+      rowMeans(pick(all_of(comm_scores)), na.rm = TRUE),
+      NA_real_
+    ),
+
+    mean_md = if_else(
+      missing_mdscore <= 1,
+      rowMeans(pick(all_of(md_scores)), na.rm = TRUE),
+      NA_real_
+    ),
+
+    mean_pe = if_else(
+      missing_pescore <= 3,
+      rowMeans(pick(all_of(pe_scores)), na.rm = TRUE),
+      NA_real_
+    )
+  )
+
+
+#Inspect them!
+
+hist(df_final$mean_pe)
+summary(df_final$mean_pe)
+
+hist(df_final$mean_md)
+summary(df_final$mean_md)
+
+hist(df_final$mean_comm)
+summary(df_final$mean_comm)
+
+
+#Create analytical dataset with only variables of interest
+
+df_analysis <- df_final %>%
+  dplyr::select(URM, mean_pe, mean_comm, mean_md, gender)
+
+View(df_analysis)
+
+```
+
+```{r Table 1 for analytical dataset only}
+table1::label(df_analysis$gender) <- "Gender"
+table1::label(df_analysis$URM) <- "Under-represented in Medicine"
+table1::label(df_analysis$mean_comm) <- "Mean of Communication Scores"
+table1::label(df_analysis$mean_md) <- "Mean of Med Doc Scores"
+table1::label(df_analysis$mean_pe) <- "Mean of Physical Examination Scores"
+
+table1_analytical <-
+  table1::table1(~
+  gender +
+  mean_pe + 
+  mean_comm +
+  mean_md
+  |URM,
+  data = df_analysis,
+  caption = "Table 1: Analytical Dataset"
+)
+  
+  
+table1_analytical
+```
+
+##Variable Creation & Visualization
+
+Three new variables were created for this analysis. A mean Comm Score, a mean MedDoc score and a mean PhysExam score, using the applicable components from each testing session. Any individual who is missing more than 2 scores in a given category received a missing for the mean score. The value for Comm Score ranges from _____ to ______, with a mean of ____ and a median of ______. Each new variable is pictured below.
+
+
+```{r Box Plots}
+#Faceted box plots
+
+df_long <- df_final %>%
+  pivot_longer(
+    cols = c(mean_comm, mean_md, mean_pe),
+    names_to = "Measure",
+    values_to = "Score"
+  )
+
+faceted_box <- ggplot(df_long, aes(x = URM, y = Score, color = URM)) +
+  geom_boxplot() +
+  geom_jitter(width = 0.2, alpha = 0.5) +
+  facet_wrap(~Measure,
+             labeller = as_labeller(c(
+               mean_comm = "Mean Communication Score",
+               mean_md = "Mean Med Doc Score",
+               mean_pe = "Mean Physical Examination Score"
+             ))) +
+  labs(
+    x = "Under Represented in Medicine Status",
+    y = "Average Score",
+    title = "Average Scores by URM Status",
+    subtitle = "URM student scores appear lower",
+    color = "URM Group"
+  ) +
+  theme_minimal()
+
+faceted_box
+
+```
+
+
+##Statistical methods
+
+
+
+```{r Wilcoxon Tests, include = FALSE}
+comm_test <- wilcox.test(mean_comm ~ URM,
+                        data = df_final,
+                        exact = FALSE)
+
+comm_test
+
+md_test <- wilcox.test(mean_md~ URM,
+                        data = df_final,
+                        exact = FALSE)
+
+md_test
+
+pe_test <- wilcox.test(mean_pe ~ URM,
+                        data = df_final,
+                        exact = FALSE)
+
+pe_test
+
+t.test(mean_pe ~ URM,
+       data = df_final)
+
+t.test(mean_md ~ URM,
+       data = df_final)
+
+t.test(mean_comm ~ URM,
+       data = df_final)
+
+#CREATE A TABLE OUT OF THESE RESULTS. SEE PLANNER FOR DETAILS.
+
+```
+
+#Results
+
+```{r}
+
+
+```
+
+# Discussion
+
+# References
+
+Park, W. B., Kang, S. H., Lee, Y. S., & Myung, S. J. (2015). Does Objective Structured Clinical Examinations Score Reflect the Clinical Reasoning Ability of Medical Students?. The American journal of the medical sciences, 350(1), 64–67. 
+
+
+#Update readme file
+#No hardcoded stuff
+#All functions have their source package
+#Learn about dataMaid
