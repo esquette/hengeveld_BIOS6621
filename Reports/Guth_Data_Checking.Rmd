@@ -20,7 +20,8 @@ library(gtsummary)
 
 setwd("C:/Users/sehen/OneDrive/Desktop/MPH Coursework/Statistical Consulting/hengeveld_BIOS6621")
 
-#For some reason my read.csv function isn't accepting the relative path. 
+#For some reason my read.csv function isn't accepting the relative path. Lots of errors, really struggling. I think there's something wrong with my knitting configuration, but I'm not sure how to fix it at this point. 
+
 df <- read.table("DataRaw/BIOS6621_Guth_data.csv", header=TRUE, sep=",")
 
 #Take a peek
@@ -70,9 +71,9 @@ df$P2SpringSnelling_CommScore <- as.numeric(df$P2SpringSnelling_CommScore)
 The research question for this project is, "Do students from racial/ethnic groups that are underrepresented in medicine (URM) have different Objective Structured Clinical Examination (OSCE) scores than those not from under-represented groups?" The clinical hypothesis is that scores will be different between URM and non-URM students.
 
 ## Data 
-Dr. Guth, the primary investigator for this project, provided a cleaned data-set for checking prior to project implementation. This report documents the data-checking process for the provided data-set, which includes data from 199 students from the class of 2020 at the School of Medicine across all disciplines. 52 variables are included in the dataset, including clinical and final course grades, test scores, and limited demographic information. At the time the data were collected, not all students had completed every course, OSCE, or test, resulsting in some missingness for most variables. The data-set includes a constructed variable indicating whether a student belongs to a subgroup considered URM at the School of Medicine, as well as a variable flagging whether someone is URM according to the AAMC.
+Dr. Guth, the primary investigator for this project, provided a cleaned data-set for checking prior to project implementation. This report documents the data-checking process for the provided data-set, which includes data from 199 students from the class of 2020 at the School of Medicine across all disciplines. 52 variables are included in the dataset, including clinical and final course grades, test scores, and limited demographic information. At the time the data were collected, not all students had completed every course, OSCE, or test, resulting in some missingness for most variables. The data-set includes a constructed variable indicating whether a student belongs to a subgroup considered URM at the School of Medicine, as well as a variable flagging whether someone is URM according to the AAMC.
 
-See table 1 below for all OSCE related-variables included in the provided data-set, stratified by the provided university-level URM indicator. 
+See table 1 below for gender and all OSCE related-variables included in the provided data-set, stratified by the provided university-level URM indicator. 
 
 ```{r OSCE Only Table 1, echo = FALSE}
 #Create Table 1 for OSCE scores between URM vs non URM. Include the OVERALL column. 
@@ -168,12 +169,12 @@ df_reduced <- df %>%
 #tbl_summary(df_reduced)
 
 df_missing <- df%>%
-  filter(missing_osce ==16)
+  filter(missing_osce == 16)
 
 
 
 ```
-The outcome variables for this analysis are the OSCE scores. There are 16 different OSCE scores provided within this dataset. Most include several scores for the same interaction. Missingness for each score ranges from 41-65 observations, which is a significant missing rate for each score, and will need to be addressed in the analysis plan. A total of `r sum(df$missing_osce == 16)` students were missing all 16 OSCE scores, and will need to be excluded from the analysis, bringing the total sample down to `r nrow(df) - sum(df$missing_osce == 16)`. Participants with all OSCE scores missing vary by race (including URM status), gender, class scores and test scores.  After excluding those with all OSCE scores missing, the remaining missingness within the OSCE scores ranges from 2-26. These leaves an analytical sample of 160.
+The outcome variables for this analysis are the OSCE scores. There are 16 different OSCE scores provided within this dataset. Most include several scores for the same interaction. Missingness for each score ranges from 41-65 observations, which is a significant missing rate for each score. A total of `r sum(df$missing_osce == 16)` students were missing all 16 OSCE scores, and will need to be excluded from the analysis, bringing the total sample down to `r nrow(df) - sum(df$missing_osce == 16)`. Participants with all OSCE scores missing vary by race (including URM status), gender, class scores and test scores (see optional table below). After excluding those with all OSCE scores missing, the remaining missingness within the OSCE scores ranges from 2-26. These leaves an analytical sample of 160.
 
 
 <details>
@@ -358,7 +359,7 @@ table(df$URM, df$URM_AAMC)
 ```
 
 
-For analysis, we intend to use the University supplied definition, as it includes more students who are under-represented at the School of Medicine, which may impact their experience of bias. 
+For analysis, we intend to use the University supplied definition, as it includes more students who are under-represented at this School of Medicine, which may impact their experience of bias. Further studies may wish to explore differences in OSCE scores using the AAMC definition of URM.
 
 We then attempted to re-create the URM variable, using the three supplied race and ethnicity categories. We identified one person who is currently flagged as URM but there is no information in the three race/ethnicity columns to support that categorization. They should likely be recoded as "Unknown." That would bring the total number of unknowns in the data-set to 6. These six must be removed from the analytical sample, because they have no available information for the primary explanatory variable, leaving an analytical sample size of 154.  
 
@@ -581,7 +582,7 @@ final_table_1
 ```
 
 
-# Questions for the Primary Investigator
+# Primary Investigator Q&A
 Q1. We observed that some OSCE scores are only multiples of 5, while others extend to the hundredths place (eg: 98.53). While this isn't a problem for analysis, it might signal an error with the scores, if they are both supposed to be formatted similarly. Is this difference in score values a cause for concern?
 
 PI Answer: No further info is available.  Assume scores are correct.

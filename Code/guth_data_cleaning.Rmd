@@ -33,7 +33,7 @@ PI QUESTIONS/OBSERVATIONS:
 7. What is the relationship between final grades and OSCE scores?
 8. For the final grades, since there are very few fails and very few pass with remediation, would it be interesting to look at pass vs. high pass vs pass with honors? What is the difference between these three?  
 9. Are we looking for bias in gender as well as race in the OSCE scores?
-10. The STEP1 and STEP2 exam scores have lovely normal distributions!
+10. The STEP1 and STEP2 exam scores have lovely normal distributions and minimal missingness. Very small proprotion failed. But could be interesting to look at!
 ```{r Data, include = FALSE}
 #Open the dataset
 
@@ -55,7 +55,7 @@ df <- df_backup
 
 df <- df %>%
   mutate(
-    across(c(AAC_clinical_grade, CPC_clinical_grade, HAC_clinical_grade, ICAC_clinical_grade, NC_clinical_grade, PC_clinical_grade, RCC_clinical_grade, AAC_Final_Course_Grade, CPC_Final_Course_Grade, EC_Final_Course_Grade, HAC_Final_Course_Grade, ICAC_Final_Course_Grade, MSK_Final_Course_Grade, NC_Final_Course_Grade, OBG_Final_Course_Grade, OPC_Final_Course_Grade, PC_Final_Course_Grade, RCC_Final_Course_Grade, OPC_Clin_Grade_Sub, OPC_Clin_Grade_Anes), 
+    across(c(AAC_clinical_grade, CPC_clinical_grade, HAC_clinical_grade, ICAC_clinical_grade, NC_clinical_grade, PC_clinical_grade, RCC_clinical_grade, AAC_Final_Course_Grade, CPC_Final_Course_Grade, EC_Final_Course_Grade, HAC_Final_Course_Grade, ICAC_Final_Course_Grade, MSK_Final_Course_Grade, NC_Final_Course_Grade, OBG_Final_Course_Grade, OPC_Final_Course_Grade, PC_Final_Course_Grade, RCC_Final_Course_Grade, OPC_Clin_Grade_Sub, OPC_Clin_Grade_Anes, OBG_clinical_grade, OPC_clinical_grade), 
            ~ factor(.x, 
                     levels = c(0,1,2,3,9),
                     labels = c("Fail", "Pass", "High Pass", "Honors", "Pass with remediation"))
@@ -94,8 +94,8 @@ tbl_summary(
     P1SprBates_CommScore ~ "continuous",
     P2FallRamos_CommScore ~ "continuous",
     P2FallRamos_OralPresScore ~ "continuous",
-    P2SpringSnelling_CommScore ~ "continuous"
-  )
+    P2SpringSnelling_CommScore ~ "continuous"),
+  by = URM
 )
 
 table(df$URM, df$URM_AAMC)
@@ -375,6 +375,10 @@ step2_score #pretty normal!
 table(df$STEP1_PassFail) #Only a few fails.
 
 table(df$STEP2CK_PassFail) #Only 1 fail. 
+
+
+table(is.na(df$P1SprBates_CommScore), is.na(df$P1SprBates_MedDocScore))
+table(is.na(df$P2FallPayne_CommScore), is.na(df$P2SpringSnelling_CommScore))
 
 ```
 $\alpha $
