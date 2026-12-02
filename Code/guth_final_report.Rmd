@@ -290,7 +290,9 @@ faceted_box <- ggplot2::ggplot(df_long, aes(x = URM, y = Score, color = URM)) +
 faceted_box
 
 ```
-
+<br>
+<br>
+<br>
 
 ## Statistical methods
 The statistical hypothesis we tested was that median OSCE scores were different between URM and non-URM students. The null hypothesis is that URM scores do not differ between the groups. Given the connected nature of the three OSCE score components, we will use a Bonferroni correction to account for the repeated testing. With a test for each of the three OSCE scores, the adjusted alpha level below which we will consider a p-value significant is 0.017.
@@ -299,7 +301,7 @@ The primary explanatory variable is URM status as defined by the School of Medic
 
 As these are exploratory analyses and the outcome variables do not meet normality assumptions, we used a Wilcoxon Rank-Sum Test (Mann-Whitney U Test) to compare median CommScores, PhysExamScores and MedDocScores between URM students and non-URM students.  
 
-As a secondary analysis, we conducted Wilcoxon Rank-Sum tests to explore whether scores were significantly different by gender.
+As a secondary analysis, we conducted Wilcoxon Rank-Sum tests to explore whether scores were significantly different by gender. The statistical hypothesis is that OSCE scores will differ by gender. No multiple comparison adjustments were used for the secondary analysis, so all p values less than 0.05 will be considered statistically significant.
 
 
 ```{r Wilcoxon Tests, include = FALSE}
@@ -353,10 +355,12 @@ osce_summary <- osce_summary %>%
 osce_summary <- osce_summary %>%
   gtsummary::modify_caption("**Table 2. OSCE Scores by URM Status**")
 
-osce_summary
+#osce_summary
 ```
 
 # Results
+
+## Primary Analysis: OSCE scores by URM status
 
 A total of `r nrow(df)` students were included in the original dataset. After removing students with insufficient information in either the outcome (no reported OSCE scores) or primary explanatory variable (Unknown URM status), the final analytical dataset included `r nrow(df_analysis)` students. Of these, roughly a third (n=`r sum(df_analysis$URM == "URM")`, `r round(sum(df_analysis$URM == "URM")/nrow(df_analysis)*100,1)`%) met the criteria for a race or ethnicity considered by the university to be URM. Slightly more than half of the sample identified as female (n=`r sum(df_analysis$gender == "Female")`, `r round(sum(df_analysis$gender == "Female")/nrow(df_analysis)*100,1)`%). See Table 1 below for descriptive statistics of all variables of interest for our primary and exploratory outcomes. 
 
@@ -364,15 +368,70 @@ A total of `r nrow(df)` students were included in the original dataset. After re
 table1_analytical 
 ```
 
+<br>
+<br>
+<br>
+Wilcoxon rank-sum tests were used to assess differences in OSCE scores by URM status. The median mean Physical Examination score for URM students was `r round(median(df_analysis %>% filter (URM == "URM") %>% pull(mean_pe), na.rm = TRUE),2)` and the median mean Physical Examination score for non-URM students was `r round(median(df_analysis %>% filter (URM == "Non-URM") %>% pull(mean_pe), na.rm = TRUE),2)`. There was no statistically significant different in median mean Physical Examination score between groups (p = `r round(wilcox.test(mean_pe ~ URM, data = df_analysis)$p.value, 2)`). 
 
-```{r, echo = FALSE}
+The median mean Communication score for URM students was `r round(median(df_analysis %>% filter (URM == "URM") %>% pull(mean_comm), na.rm = TRUE),2)` and the median mean Communication score for non-URM was `r round(median(df_analysis %>% filter (URM == "Non-URM") %>% pull(mean_comm), na.rm = TRUE),2)`. There was no statistically significant different in median mean Communication score between groups (p = (p = `r round(wilcox.test(mean_comm ~ URM, data = df_analysis)$p.value, 2)`)). 
 
+The median mean Medical Documentation score for URM students was `r round(median(df_analysis %>% filter (URM == "URM") %>% pull(mean_md), na.rm = TRUE),2)` and the median mean Medical Documentation score for non-URM was `r round(median(df_analysis %>% filter (URM == "Non-URM") %>% pull(mean_md), na.rm = TRUE),2)`. There was no statistically significant different in median mean Medical Documentation score between groups (p = `r round(wilcox.test(mean_md ~ URM, data = df_analysis)$p.value, 2)`). See table 2 for analysis results. 
+
+
+```{r Table 2, echo = FALSE}
 
 osce_summary
 
 ```
 
+<br>
+<br>
+<br>
 
+```{r Secondary Analysis Tests, include = FALSE}
+wilcox.test(mean_pe ~ gender, data = df_analysis)
+
+wilcox.test(mean_comm~gender, data = df_analysis)
+
+wilcox.test(mean_md~gender, data = df_analysis)
+
+```
+## Secondary Analysis: OSCE scores by Gender
+Wilcoxon rank-sum tests were used to assess differences in OSCE scores by URM status. The median mean Physical Examination score for male students was `r round(median(df_analysis %>% filter (gender == "Male") %>% pull(mean_pe), na.rm = TRUE),2)` and the median mean Physical Examination score for female students was `r round(median(df_analysis %>% filter (gender == "Female") %>% pull(mean_pe), na.rm = TRUE),2)`. There was a statistically significant different in median mean Physical Examination score between by gender (p = `r round(wilcox.test(mean_pe ~ gender, data = df_analysis)$p.value, 2)`). 
+
+The median mean Communication score for male students was `r round(median(df_analysis %>% filter (gender == "Male") %>% pull(mean_comm), na.rm = TRUE),2)` and the median mean Communication score for females was `r round(median(df_analysis %>% filter (gender == "Female") %>% pull(mean_comm), na.rm = TRUE),2)`. There was a statistically significant different in median mean Communication score between males and females (p = `r round(wilcox.test(mean_comm ~ gender, data = df_analysis)$p.value, 2)`)). 
+
+The median mean Medical Documentation score for male students was `r round(median(df_analysis %>% filter (gender == "Male") %>% pull(mean_md), na.rm = TRUE),2)` and the median mean Medical Documentation score for females was `r round(median(df_analysis %>% filter (gender == "Female") %>% pull(mean_md), na.rm = TRUE),2)`. There was no statistically significant different in median mean Medical Documentation score between groups (p = `r round(wilcox.test(mean_md ~ gender, data = df_analysis)$p.value, 2)`). See table 2 for analysis results. 
+
+```{r Secondary Analysis Table, echo = FALSE}
+
+gender_summary <- df_analysis %>%
+  dplyr::select(gender, mean_comm, mean_md, mean_pe) %>%
+  gtsummary:: tbl_summary(
+    by = gender,
+    statistic = all_continuous() ~ "{median} ({p25}, {p75})",
+    digits = all_continuous() ~ 2,
+    label = list(
+      mean_comm ~ "Communication",
+      mean_md ~ "Medical Documentation",
+      mean_pe ~ "Physical Examination"
+    ),
+    missing = "no"
+  )
+
+
+gender_summary <- gender_summary %>%
+  gtsummary::add_p(
+    test = all_continuous() ~ "wilcox.test"
+  )
+
+gender_summary <- gender_summary %>%
+  gtsummary::modify_caption("**Table 3. OSCE Scores by Gender**")
+
+
+gender_summary
+
+```
 
 # Discussion
 
