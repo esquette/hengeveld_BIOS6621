@@ -242,15 +242,49 @@ Three new variables were created for this analysis. A mean Comm Score, a mean Me
 ```{r Histograms, echo = FALSE}
 
 #Inspect them!
+#hist(df_final$mean_comm)
+#summary(df_final$mean_comm)
 
-hist(df_final$mean_pe)  ## CHANGE THESE TO GGPLOT ONES ##
-#summary(df_final$mean_pe)
 
-hist(df_final$mean_md)
+hist_comm <- ggplot2::ggplot(df_analysis, aes(x = mean_comm)) +
+  geom_histogram(binwidth = 3, fill = "steelblue", color = "white")+
+  labs(
+    title = "Distribution of Combined Communication OSCE Scores",
+    x = "Mean Communication Scores",
+    y = "Count"
+  )+
+  theme()
+
+hist_comm
+
 #summary(df_final$mean_md)
 
-hist(df_final$mean_comm)
-#summary(df_final$mean_comm)
+hist_md <- ggplot2::ggplot(df_analysis, aes(x = mean_md)) +
+  geom_histogram(binwidth = 3, fill = "steelblue", color = "white")+
+  labs(
+    title = "Distribution of Combined Medical Documentation OSCE Scores",
+    x = "Mean Med Doc Scores",
+    y = "Count"
+  )+
+  theme()
+
+hist_md
+
+
+hist_pe <- ggplot2::ggplot(df_analysis, aes(x = mean_pe)) +
+  geom_histogram(binwidth = 3, fill = "steelblue", color = "white")+
+  labs(
+    title = "Distribution of Combined Physical Examination OSCE Scores",
+    x = "Mean Physical Exam Scores",
+    y = "Count"
+  )+
+  theme()
+
+hist_pe
+
+#summary(df_final$mean_pe)
+
+
 
 ```
 </details>
@@ -295,13 +329,13 @@ faceted_box
 <br>
 
 ## Statistical methods
-The statistical hypothesis we tested was that median OSCE scores were different between URM and non-URM students. The null hypothesis is that URM scores do not differ between the groups. Given the connected nature of the three OSCE score components, we will use a Bonferroni correction to account for the repeated testing. With a test for each of the three OSCE scores, the adjusted alpha level below which we will consider a p-value significant is 0.017.
+The statistical hypothesis we tested was that median of the mean OSCE scores were different between URM and non-URM students. The null hypothesis is that URM scores do not differ between the groups. Given the connected nature of the three OSCE score components, we will use a Bonferroni correction to account for the repeated testing. With a test for each of the three OSCE scores, the adjusted alpha level below which we will consider a p-value significant is 0.017.
 
 The primary explanatory variable is URM status as defined by the School of Medicine, to improve interpretation and allow for more actionable recommendations based on the findings. The primary outcome variables are our constructed mean OSCE scores by category: Comm Score, Med Doc Score and Phys Exam scores. Although possible additional covariates  were explored during data-cleaning and exploration, ultimately, no additional covariates were deemed appropriate for inclusion in this primary analysis. 
 
-As these are exploratory analyses and the outcome variables do not meet normality assumptions, we used a Wilcoxon Rank-Sum Test (Mann-Whitney U Test) to compare median CommScores, PhysExamScores and MedDocScores between URM students and non-URM students.  
+As these are exploratory analyses and the outcome variables do not meet normality assumptions, we used a Wilcoxon Rank-Sum Test (Mann-Whitney U Test) to compare median values for mean CommScores, mean PhysExamScores and mean MedDocScores between URM students and non-URM students.  
 
-As a secondary analysis, we conducted Wilcoxon Rank-Sum tests to explore whether scores were significantly different by gender. The statistical hypothesis is that OSCE scores will differ by gender. No multiple comparison adjustments were used for the secondary analysis, so all p values less than 0.05 will be considered statistically significant.
+As a secondary analysis, we conducted Wilcoxon Rank-Sum tests to explore whether the median for mean OSCE scores were significantly different by gender. The statistical hypothesis is that OSCE scores will differ by gender. No multiple comparison adjustments were used for the secondary analysis, so all p values less than 0.05 will be considered statistically significant.
 
 
 ```{r Wilcoxon Tests, include = FALSE}
@@ -435,11 +469,18 @@ gender_summary
 
 # Discussion
 
-NOTE: Explore gender as a covariate in future analyses. 
+OSCE scores do not differ between those whose race/ethnicity is considered URM and those who do not. However, females have higher scores in both the Communication and and Physical Examination OSCE scores. Future analyses could include using gender as a covariate to determine if OSCE scores vary between groups when gender is held constant.
+
+Limitations: This study used cross-sectional data with limited information about temporality. Therefore, no causality can be determined using these data. 
 
 # References
 
 Park, W. B., Kang, S. H., Lee, Y. S., & Myung, S. J. (2015). Does Objective Structured Clinical Examinations Score Reflect the Clinical Reasoning Ability of Medical Students?. The American journal of the medical sciences, 350(1), 64–67. 
 
 
+```{r Save HTML report, include = FALSE}
+#save the html report in the reports folder!
+
+
+```
 
