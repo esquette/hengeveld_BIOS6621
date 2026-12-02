@@ -8,11 +8,11 @@ output: html_document
 ```{r setup, include=FALSE}
 library(tidyverse)
 library(ggplot2)
-library(haven)
 library(table1)
-library(readxl)
 library(here)
-library(dataMaid)
+library(gtsummary)
+
+knitr::opts_chunk$set(message = FALSE, warning = FALSE)
 
 ```
 
@@ -70,33 +70,20 @@ df$P2SpringSnelling_CommScore <- as.numeric(df$P2SpringSnelling_CommScore)
 
 ```
 
-#Introduction 
+# Introduction 
 
 In addition to testing clinical knowledge and cognitive skills, medical students are assessed on hands-on clinical skills throughout their doctoral program. One such assessment of clinical skills is the Objective Structured Clinical Examination (OSCE), in which students interact with a simulated patient and may require gathering medical history, conducting a physical examination, and providing patient counseling. The OSCE is designed to gather objective data about clinical reasoning skills for each student (Park et al., 2015). However, despite the name, there is a subjective element to these assessments, which may allow for bias on the part of the evaluator. 
 
 The question for this study is "Do OSCE scores differ between students who are part of well-represented and under-represented groups at the CU Anschutz School of Medicine?" For the purposes of answering this question, the following racial/ethnic groups are considered under-represented in medicine: American Indian/Alaska Native (AI/AN), Hispanic, Vietnamese, Black/African American, and Native Hawaiian. Certain genders are also considered under-represented in medicine (URM).  
 
 
-#Methods
+# Methods
 
-##Study Design
-This is an exploratory cross-sectional study using data gathered from the school of medicine. OSCE scores, demographic information, and a variety of other academic outcomes have been compiled for students in the class of 2020  at the school of medicine. Student data have been aggregated across different disciplines within the school of medicine.   
+## Study Design
+This is an exploratory cross-sectional study using data gathered from the school of medicine. OSCE scores, demographic information, and a variety of other academic outcomes have been compiled for students in the class of 2020 at the school of medicine. Student data have been aggregated across different disciplines within the school of medicine.   
 
 
-##Data
-The PI has used this newly gathered dataset to explore issues related to equity within the school of medicine. Data was gathered across different resources and databases at the School of Medicine and combined by Student ID. Data was provided by the investigator in a cleaned dataset (CSV file), restricted to relevant and possibly relevant variables. The dataset includes _____199 students (rows) and 52 variables. Categorical variables include eleven final and nine clinical course grades, constructed binary pass/fail exam scores, as well as demographic information, such as gender, race and ethnicity and a constructed variable for URM status. Continuous variables include STEP1 and STEP2 exam, and OSCE scores. 
-
-The primary outcome variables are the OSCE scores, formatted as “[P1or2][Season][ScenarioName][ComponentScore]” such as “P1SprBates_PhysExamScore”. Initial data checking reveals that ____ 39 students were missing all _____ 16 OSCE scores. The 39 missing cases vary across demographic variables, such as URM status, as well as test scores and class grades. These 39 will be excluded from the analysis, following a complete case analysis approach, leaving an analytical sample size of 160 students. 
-
-Additionally, after reducing the dataset to those with at least 1 OSCE score, there are ___________ 6 students with no available data for their race and ethnicity, currently coded as “unknown” for URM status. These must also be removed from the sample, as URM status is the primary explanatory variable. The final analytical sample size is  _____________ 154. 
-
-For this analysis, we will create three constructed OSCE variables: CommScore, PhysExamScore, and MedDocScore, which will be the mean of the Bates, Ramos, Payne, Hyde and Snelling scores for each component. If any participant is missing more than 2 of the component scores to create the mean, they will have a missing value for the constructed variable in question. Using the mean score across the five scenarios allows us to account for missing scenario scores in the case that a student has a score missing for one or two of the scenarios. This approach preserves more data. 
-
-The primary explanatory variable is URM status as defined by the School of Medicine, to improve interpretation and allow for more actionable recommendations based on the findings. No additional covariates are being considered for this exploratory analysis.
-
-###Table 1
-
-```{r Data Cleaning and Table 1, echo = FALSE}
+```{r Data Cleaning and Table 1, include=FALSE}
 #Clean the data by removing the ones without OSCE scores
 osce_scores <- c("P1SprBates_PhysExamScore", 
        "P1SprBates_CommScore",
@@ -120,23 +107,52 @@ df <- df %>%
     missing_osce = rowSums(is.na(across(all_of(osce_scores))))
   ) 
 
+#table(df$missing_osce) #Shows 39 missing all 16 osce scores. Easy to drop those. 
+
 df_reduced <- df %>%
  dplyr:: filter(
     missing_osce <16)
 
-summary(df_reduced$URM)
+#Leaves us with 160. 
 
-#Clean the data by removing the Unknown URMs#
+summary(df_reduced$URM) #Shows 6 people with an unknown URM. 
+
+#Clean the data by removing the Unknown URMs
 
 df_final <- df_reduced %>%
   dplyr::filter (URM != "Unknown")
+
+#Easy drop. Leaves us with 154.
 
 
 ```
 
  
 
-```{r Mean Scores, echo = FALSE}
+```{r Mean OSCE Scores, echo = FALSE}
+comm_scores <- c(
+  "P1SprBates_CommScore",
+  "P2FallRamos_CommScore",
+  "P2FallPayne_CommScore",
+  "P2SpringHyde_CommScore",
+  "P2SpringSnelling_CommScore"
+)
+pe_scores <- c(
+  "P1SprBates_PhysExamScore",
+  "P1FallBodySys_PhysExamScore",
+  "P2FallRamos_PhysExamScore",
+  "P2FallPayne_PhysExamScore",
+  "P2SpringHyde_PhysExamScore",
+  "P2SpringSnelling_PhysExamScore"
+)
+
+md_scores <- c(
+  "P1SprBates_MedDocScore",
+  "P2FallPayne_MedDocScore",
+  "P2SpringHyde_MedDocScore",
+  "P2SpringSnelling_MedDocScore"
+)
+
 
 df_final <- df_final %>%
   mutate(
@@ -163,29 +179,33 @@ df_final <- df_final %>%
     )
   )
 
-
-#Inspect them!
-
-hist(df_final$mean_pe)
-summary(df_final$mean_pe)
-
-hist(df_final$mean_md)
-summary(df_final$mean_md)
-
-hist(df_final$mean_comm)
-summary(df_final$mean_comm)
+```
 
 
+
+```{r Analytical dataset, echo=FALSE}
 #Create analytical dataset with only variables of interest
 
 df_analysis <- df_final %>%
   dplyr::select(URM, mean_pe, mean_comm, mean_md, gender)
 
-View(df_analysis)
+#View(df_analysis)
 
 ```
 
-```{r Table 1 for analytical dataset only}
+
+
+## Data
+The PI has used this newly gathered dataset to explore issues related to equity within the school of medicine. Data was gathered across different resources and databases at the School of Medicine and combined by Student ID. Data was provided by the investigator in a cleaned dataset (CSV file), restricted to relevant and possibly relevant variables. The dataset includes `r nrow(df)`199 students (rows) and `r ncol(df)`variables. Categorical variables include eleven final and nine clinical course grades, constructed binary pass/fail exam scores, as well as demographic information, such as gender, race and ethnicity and a constructed variable for URM status. Continuous variables include STEP1 and STEP2 exam, and OSCE scores. 
+
+The primary outcome variables are the OSCE scores, formatted as “[P1or2][Season][ScenarioName][ComponentScore]” such as “P1SprBates_PhysExamScore”. Initial data checking revealed that `r sum(df$missing_osce == 16)` students were missing all 16 OSCE scores. The `r sum(df$missing_osce == 16)` missing cases vary across demographic variables, such as URM status, as well as test scores and class grades. These `r sum(df$missing_osce == 16)` were excluded from the analysis, following a complete case analysis approach.
+
+Additionally, after reducing the dataset to those with at least 1 OSCE score, there are `r sum(df_reduced$URM == "Unknown", na.rm = TRUE)` students with no available data for their race and ethnicity, currently coded as “Unknown” for URM status. These were also removed from the sample, as URM status is the primary explanatory variable. 
+
+The final analytical sample size is `r nrow(df_analysis)`. 
+
+
+```{r Table 1 for analytical dataset only, echo = FALSE}
 table1::label(df_analysis$gender) <- "Gender"
 table1::label(df_analysis$URM) <- "Under-represented in Medicine"
 table1::label(df_analysis$mean_comm) <- "Mean of Communication Scores"
@@ -204,25 +224,52 @@ table1_analytical <-
 )
   
   
-table1_analytical
+
 ```
 
-##Variable Creation & Visualization
+## Variable Creation & Visualization
 
-Three new variables were created for this analysis. A mean Comm Score, a mean MedDoc score and a mean PhysExam score, using the applicable components from each testing session. Any individual who is missing more than 2 scores in a given category received a missing for the mean score. The value for Comm Score ranges from _____ to ______, with a mean of ____ and a median of ______. Each new variable is pictured below.
+For this analysis, we created three constructed OSCE variables: CommScore, PhysExamScore, and MedDocScore, which will be the mean of the Bates, Ramos, Payne, Hyde and Snelling scores for each component. If any participant is missing more than 2 of the component scores to create the mean, they will have a missing value for the constructed variable in question. Using the mean score across the five scenarios allows us to account for missing scenario scores in the case that a student has a score missing for one or two of the scenarios. This approach preserves more data. 
+
+Three new variables were created for this analysis. A mean Comm Score, a mean MedDoc score and a mean PhysExam score, using the applicable components from each testing session. Any individual who is missing more than 2 scores in a given category received a missing for the mean score. The value for mean Comm Score ranges from `r round(min(df_analysis$mean_comm, na.rm = TRUE), 2)` to `r round(max(df_analysis$mean_comm, na.rm = TRUE), 2)`, with a mean of `r round(mean(df_analysis$mean_comm, na.rm = TRUE), 2)` and a median of `r round(median(df_analysis$mean_comm, na.rm = TRUE), 2)`. The value for mean Med Doc ranges from `r round(min(df_analysis$mean_md, na.rm = TRUE), 2)` to `r round(max(df_analysis$mean_md, na.rm = TRUE), 2)`, with a mean of `r round(mean(df_analysis$mean_md, na.rm = TRUE), 2)` and a median of `r round(median(df_analysis$mean_md, na.rm = TRUE), 2)`.  The value for mean Phys Exam ranges from ranges from `r round(min(df_analysis$mean_pe, na.rm = TRUE), 2)` to `r round(max(df_analysis$mean_pe, na.rm = TRUE), 2)`, with a mean of `r round(mean(df_analysis$mean_pe, na.rm = TRUE), 2)` and a median of `r round(median(df_analysis$mean_pe, na.rm = TRUE), 2)`.
 
 
-```{r Box Plots}
+
+
+<details>
+<summary> Click here to view histograms for each constructed variable. </summary>
+
+```{r Histograms, echo = FALSE}
+
+#Inspect them!
+
+hist(df_final$mean_pe)  ## CHANGE THESE TO GGPLOT ONES ##
+#summary(df_final$mean_pe)
+
+hist(df_final$mean_md)
+#summary(df_final$mean_md)
+
+hist(df_final$mean_comm)
+#summary(df_final$mean_comm)
+
+```
+</details>
+
+For each aggregated variable, a box plot below shows the scores grouped by URM status
+
+```{r Box Plots, echo = FALSE}
+
+
 #Faceted box plots
 
-df_long <- df_final %>%
-  pivot_longer(
+df_long <- df_analysis %>%
+  tidyr::pivot_longer(
     cols = c(mean_comm, mean_md, mean_pe),
     names_to = "Measure",
     values_to = "Score"
   )
 
-faceted_box <- ggplot(df_long, aes(x = URM, y = Score, color = URM)) +
+faceted_box <- ggplot2::ggplot(df_long, aes(x = URM, y = Score, color = URM)) +
   geom_boxplot() +
   geom_jitter(width = 0.2, alpha = 0.5) +
   facet_wrap(~Measure,
@@ -245,57 +292,95 @@ faceted_box
 ```
 
 
-##Statistical methods
+## Statistical methods
+The statistical hypothesis we tested was that median OSCE scores were different between URM and non-URM students. The null hypothesis is that URM scores do not differ between the groups. Given the connected nature of the three OSCE score components, we will use a Bonferroni correction to account for the repeated testing. With a test for each of the three OSCE scores, the adjusted alpha level below which we will consider a p-value significant is 0.017.
 
+The primary explanatory variable is URM status as defined by the School of Medicine, to improve interpretation and allow for more actionable recommendations based on the findings. The primary outcome variables are our constructed mean OSCE scores by category: Comm Score, Med Doc Score and Phys Exam scores. Although possible additional covariates  were explored during data-cleaning and exploration, ultimately, no additional covariates were deemed appropriate for inclusion in this primary analysis. 
+
+As these are exploratory analyses and the outcome variables do not meet normality assumptions, we used a Wilcoxon Rank-Sum Test (Mann-Whitney U Test) to compare median CommScores, PhysExamScores and MedDocScores between URM students and non-URM students.  
+
+As a secondary analysis, we conducted Wilcoxon Rank-Sum tests to explore whether scores were significantly different by gender.
 
 
 ```{r Wilcoxon Tests, include = FALSE}
 comm_test <- wilcox.test(mean_comm ~ URM,
-                        data = df_final,
+                        data = df_analysis,
                         exact = FALSE)
-
-comm_test
 
 md_test <- wilcox.test(mean_md~ URM,
-                        data = df_final,
+                        data = df_analysis,
                         exact = FALSE)
 
-md_test
 
 pe_test <- wilcox.test(mean_pe ~ URM,
-                        data = df_final,
+                        data = df_analysis,
                         exact = FALSE)
 
-pe_test
 
-t.test(mean_pe ~ URM,
-       data = df_final)
+#JUST CHECKING
+# t.test(mean_pe ~ URM,
+#        data = df_analysis)
+# 
+# t.test(mean_md ~ URM,
+#        data = df_analysis)
+# 
+# t.test(mean_comm ~ URM,
+#        data = df_analysis)
 
-t.test(mean_md ~ URM,
-       data = df_final)
 
-t.test(mean_comm ~ URM,
-       data = df_final)
+osce_summary <- df_analysis %>%
+  dplyr::mutate(URM = droplevels(URM)) %>%
+  dplyr::select(URM, mean_comm, mean_md, mean_pe) %>%
+  gtsummary:: tbl_summary(
+    by = URM,
+    statistic = all_continuous() ~ "{median} ({p25}, {p75})",
+    digits = all_continuous() ~ 2,
+    label = list(
+      mean_comm ~ "Communication",
+      mean_md ~ "Medical Documentation",
+      mean_pe ~ "Physical Examination"
+    ),
+    missing = "no"
+  )
 
-#CREATE A TABLE OUT OF THESE RESULTS. SEE PLANNER FOR DETAILS.
+#osce_summary
+
+osce_summary <- osce_summary %>%
+  gtsummary::add_p(
+    test = all_continuous() ~ "wilcox.test"
+  )
+
+osce_summary <- osce_summary %>%
+  gtsummary::modify_caption("**Table 2. OSCE Scores by URM Status**")
+
+osce_summary
+```
+
+# Results
+
+A total of `r nrow(df)` students were included in the original dataset. After removing students with insufficient information in either the outcome (no reported OSCE scores) or primary explanatory variable (Unknown URM status), the final analytical dataset included `r nrow(df_analysis)` students. Of these, roughly a third (n=`r sum(df_analysis$URM == "URM")`, `r round(sum(df_analysis$URM == "URM")/nrow(df_analysis)*100,1)`%) met the criteria for a race or ethnicity considered by the university to be URM. Slightly more than half of the sample identified as female (n=`r sum(df_analysis$gender == "Female")`, `r round(sum(df_analysis$gender == "Female")/nrow(df_analysis)*100,1)`%). See Table 1 below for descriptive statistics of all variables of interest for our primary and exploratory outcomes. 
+
+```{r Table1 Goes Here, echo= FALSE}
+table1_analytical 
+```
+
+
+```{r, echo = FALSE}
+
+
+osce_summary
 
 ```
 
-#Results
 
-```{r}
-
-
-```
 
 # Discussion
+
+NOTE: Explore gender as a covariate in future analyses. 
 
 # References
 
 Park, W. B., Kang, S. H., Lee, Y. S., & Myung, S. J. (2015). Does Objective Structured Clinical Examinations Score Reflect the Clinical Reasoning Ability of Medical Students?. The American journal of the medical sciences, 350(1), 64–67. 
 
 
-#Update readme file
-#No hardcoded stuff
-#All functions have their source package
-#Learn about dataMaid
+
