@@ -227,8 +227,6 @@ For this analysis, we created three constructed OSCE variables: CommScore, PhysE
 Three new variables were created for this analysis. A mean Comm Score, a mean MedDoc score and a mean PhysExam score, using the applicable components from each testing session. Any individual who is missing more than 2 scores in a given category received a missing for the mean score. The value for mean Comm Score ranges from `r round(min(df_analysis$mean_comm, na.rm = TRUE), 2)` to `r round(max(df_analysis$mean_comm, na.rm = TRUE), 2)`, with a mean of `r round(mean(df_analysis$mean_comm, na.rm = TRUE), 2)` and a median of `r round(median(df_analysis$mean_comm, na.rm = TRUE), 2)`. The value for mean Med Doc ranges from `r round(min(df_analysis$mean_md, na.rm = TRUE), 2)` to `r round(max(df_analysis$mean_md, na.rm = TRUE), 2)`, with a mean of `r round(mean(df_analysis$mean_md, na.rm = TRUE), 2)` and a median of `r round(median(df_analysis$mean_md, na.rm = TRUE), 2)`.  The value for mean Phys Exam ranges from ranges from `r round(min(df_analysis$mean_pe, na.rm = TRUE), 2)` to `r round(max(df_analysis$mean_pe, na.rm = TRUE), 2)`, with a mean of `r round(mean(df_analysis$mean_pe, na.rm = TRUE), 2)` and a median of `r round(median(df_analysis$mean_pe, na.rm = TRUE), 2)`.
 
 
-
-
 <details>
 <summary> Click here to view histograms for each constructed variable. </summary>
 
@@ -322,7 +320,7 @@ faceted_box
 <br>
 
 ## Statistical methods
-The statistical hypothesis was that mean OSCE scores (Medical Documentation, Physical Examination and Communication) differed between URM and non-URM students after adjusting for gender. The null hypothesis is that OSCE scores do not differ between the groups after controlling for gender. Given the connected nature of the three OSCE score components, we used a Bonferroni correction to account for the repeated testing. With a test for each of the three OSCE scores, the adjusted alpha level below which we considered a p-value significant is 0.017.
+The statistical hypotheses were that mean OSCE scores in each category (Medical Documentation, Physical Examination, and Communication) differed between URM and non-URM students, after adjusting for gender. The null hypothesis for each outcome is that OSCE scores do not differ between the groups after controlling for gender. Given the connected nature of the three OSCE score components, we used a Bonferroni correction to account for the repeated testing. With a test for each of the three OSCE scores, the adjusted alpha level below which we considered a p-value significant is 0.017.
 
 Multiple linear regression was used to assess the association between URM status and OSCE scores, adjusting for gender. The primary explanatory variable was URM status as defined by the School of Medicine, to improve interpretation and allow for more actionable recommendations based on the findings. The primary outcome variables were our constructed mean OSCE scores by category: Comm Score, Med Doc Score and Phys Exam scores. Gender is included in the model as a precision variable. 
 
