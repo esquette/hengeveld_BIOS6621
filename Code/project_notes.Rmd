@@ -1,0 +1,297 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+```{r}
+#Busy table 1:
+
+#Table 1 goes here
+
+label(df_final$gender) <- "Gender"
+label(df_final$P1SprBates_PhysExamScore) <- "Bates PhysExam Score"
+label(df_final$P1SprBates_MedDocScore) <- "Bates MedDoc Score"
+label(df_final$P1SprBates_CommScore) <- "Bates Comm Score"
+
+label(df_final$P1FallBodySys_PhysExamScore) <- "BodySys PhysExam Score"
+
+label(df_final$P2FallRamos_PhysExamScore) <- "Ramos PhysExam Score"
+label(df_final$P2FallRamos_OralPresScore) <- "Ramos OralPres Score"
+label(df_final$P2FallRamos_CommScore) <- "Ramos Comm Score"
+
+label(df_final$P2FallPayne_PhysExamScore) <- "Payne PhysExam Score"
+label(df_final$P2FallPayne_MedDocScore) <- "Payne MedDoc Score"
+label(df_final$P2FallPayne_CommScore) <- "Payne Comm Score"
+
+label(df_final$P2SpringHyde_PhysExamScore) <- "Hyde PhysExam Score"
+label(df_final$P2SpringHyde_MedDocScore) <- "Hyde MedDoc Score"
+label(df_final$P2SpringHyde_CommScore) <- "Hyde Comm Score"
+
+label(df_final$P2SpringSnelling_PhysExamScore) <- "Snelling PhysExam Score"
+label(df_final$P2SpringSnelling_MedDocScore) <- "Snelling MedDoc Score"
+label(df_final$P2SpringSnelling_CommScore) <- "Snelling Comm Score"
+
+
+##Create the table
+OSCE_only <- table1(~
+       gender +
+       P1SprBates_PhysExamScore + 
+       P1SprBates_CommScore+
+       P1SprBates_MedDocScore+ 
+       P1FallBodySys_PhysExamScore+ 
+       P2FallRamos_PhysExamScore+ 
+       P2FallRamos_CommScore+ 
+       P2FallRamos_OralPresScore+ 
+       P2FallPayne_PhysExamScore+ 
+       P2FallPayne_CommScore+ 
+       P2FallPayne_MedDocScore+ 
+       P2SpringHyde_PhysExamScore+ 
+       P2SpringHyde_CommScore+ 
+       P2SpringHyde_MedDocScore+ 
+       P2SpringSnelling_PhysExamScore+
+       P2SpringSnelling_CommScore+
+       P2SpringSnelling_MedDocScore
+       |URM, data = df_final)
+
+##Call the table
+#OSCE_only
+
+```
+```{r Stuff to hold onto}
+#Box Plots
+comm_box <- ggplot(df_final, aes(x = URM, y= mean_comm, color = URM)) +
+  geom_boxplot() +
+  geom_jitter()+
+  labs(
+    x = "Under Represented in Medicine",
+    y = "Average Comm Score",
+    title = "Average Comm Score By URM Status",
+    color = "URM Group"
+  ) 
+
+comm_box
+
+
+md_box <- ggplot(df_final, aes(x = URM, y= mean_md, color = URM)) +
+  geom_boxplot() +
+  geom_jitter()+
+  labs(
+    x = "Under Represented in Medicine",
+    y = "Average MedDoc Score",
+    title = "Average MedDoc Score By URM Status",
+    color = "URM Group"
+  ) 
+
+md_box
+
+
+pe_box <- ggplot(df_final, aes(x = URM, y= mean_pe, color = URM)) +
+  geom_boxplot() +
+  geom_jitter()+
+  labs(
+    x = "Under Represented in Medicine",
+    y = "Average PhysExam Score",
+    title = "Average PhysExam Score By URM Status",
+    color = "URM Group"
+  ) 
+
+
+```
+
+
+```{r}
+
+#Start with Comm Score, which has 5 components. 
+# 
+# comm_scores <- c(
+#   "P1SprBates_CommScore",
+#   "P2FallRamos_CommScore",
+#   "P2FallPayne_CommScore",
+#   "P2SpringHyde_CommScore",
+#   "P2SpringSnelling_CommScore"
+# )
+# #Restrict students with 3 or more missing comm scores. 
+# 
+# df_final <- df_final %>%
+#   dplyr::mutate(missing_commscore = rowSums(is.na(across(all_of(comm_scores)))))
+# 
+# table(df_final$missing_commscore)
+# 
+# df_comm <- df_final %>%
+#   filter(missing_commscore <3)
+# 
+# #Find the mean!
+# 
+# df_final <- df_comm %>%
+#   dplyr::mutate(mean_comm = rowMeans(across(all_of(comm_scores)), na.rm = TRUE))
+# 
+# #Inspect
+# hist(df_final$mean_comm)
+# summary(df_final$mean_comm)
+# table(df_final$mean_comm)
+# 
+# #Do it again for MedDoc scores
+# md_scores <- c(
+#   "P1SprBates_MedDocScore",
+#   "P2FallPayne_MedDocScore",
+#   "P2SpringHyde_MedDocScore",
+#   "P2SpringSnelling_MedDocScore"
+# )
+# 
+# df_final <- df_final %>%
+#   dplyr::mutate(missing_mdscore = rowSums(is.na(across(all_of(md_scores)))))
+# 
+# table(df_final$missing_mdscore)
+# 
+# #No one with more than 3 scores, no need to exclude anyone.
+# 
+# df_final <- df_final %>%
+#   dplyr::mutate(mean_md = rowMeans(across(all_of(md_scores)), na.rm = TRUE))
+# 
+# #Inspect
+# hist(df_final$mean_md)
+# summary(df_final$mean_md)
+# table(df_final$mean_md)
+# 
+# #Do it again with physical exam scores!
+# 
+# pe_scores <- c(
+#   "P1SprBates_PhysExamScore",
+#   "P1FallBodySys_PhysExamScore",
+#   "P2FallRamos_PhysExamScore",
+#   "P2FallPayne_PhysExamScore",
+#   "P2SpringHyde_PhysExamScore",
+#   "P2SpringSnelling_PhysExamScore"
+# )
+# 
+# df_final <- df_final %>%
+#   dplyr::mutate(missing_pescore = rowSums(is.na(across(all_of(pe_scores)))))
+# 
+# table(df_final$missing_pescore)
+# 
+# df_pe <- df_final %>%
+#   filter(missing_pescore <3)
+# 
+# df_final <- df_pe %>%
+#   dplyr::mutate(mean_pe = rowMeans(across(all_of(pe_scores)), na.rm = TRUE))
+# 
+# table(df_pe$missing_pescore)
+
+
+```
+
+
+
+Wilcoxon rank-sum tests were used to assess differences in OSCE scores by URM status. The median mean Physical Examination score for URM students was `r round(median(df_analysis %>% filter (URM == "URM") %>% pull(mean_pe), na.rm = TRUE),2)` and the median mean Physical Examination score for non-URM students was `r round(median(df_analysis %>% filter (URM == "Non-URM") %>% pull(mean_pe), na.rm = TRUE),2)`. There was no statistically significant different in median mean Physical Examination score between groups (p = `r round(wilcox.test(mean_pe ~ URM, data = df_analysis)$p.value, 2)`). 
+
+The median mean Communication score for URM students was `r round(median(df_analysis %>% filter (URM == "URM") %>% pull(mean_comm), na.rm = TRUE),2)` and the median mean Communication score for non-URM was `r round(median(df_analysis %>% filter (URM == "Non-URM") %>% pull(mean_comm), na.rm = TRUE),2)`. There was no statistically significant different in median mean Communication score between groups (p = (p = `r round(wilcox.test(mean_comm ~ URM, data = df_analysis)$p.value, 2)`)). 
+
+The median mean Medical Documentation score for URM students was `r round(median(df_analysis %>% filter (URM == "URM") %>% pull(mean_md), na.rm = TRUE),2)` and the median mean Medical Documentation score for non-URM was `r round(median(df_analysis %>% filter (URM == "Non-URM") %>% pull(mean_md), na.rm = TRUE),2)`. There was no statistically significant different in median mean Medical Documentation score between groups (p = `r round(wilcox.test(mean_md ~ URM, data = df_analysis)$p.value, 2)`). See table 2 for analysis results. 
+
+
+```{r Table 2, echo = FALSE}
+
+osce_summary
+
+```
+
+<br>
+<br>
+<br>
+
+```{r Secondary Analysis Tests, include = FALSE}
+wilcox.test(mean_pe ~ gender, data = df_analysis)
+
+wilcox.test(mean_comm~gender, data = df_analysis)
+
+wilcox.test(mean_md~gender, data = df_analysis)
+
+```
+## Secondary Analysis: OSCE scores by Gender
+Wilcoxon rank-sum tests were used to assess differences in OSCE scores by URM status. The median mean Physical Examination score for male students was `r round(median(df_analysis %>% filter (gender == "Male") %>% pull(mean_pe), na.rm = TRUE),2)` and the median mean Physical Examination score for female students was `r round(median(df_analysis %>% filter (gender == "Female") %>% pull(mean_pe), na.rm = TRUE),2)`. There was a statistically significant different in median mean Physical Examination score between by gender (p = `r round(wilcox.test(mean_pe ~ gender, data = df_analysis)$p.value, 2)`). 
+
+The median mean Communication score for male students was `r round(median(df_analysis %>% filter (gender == "Male") %>% pull(mean_comm), na.rm = TRUE),2)` and the median mean Communication score for females was `r round(median(df_analysis %>% filter (gender == "Female") %>% pull(mean_comm), na.rm = TRUE),2)`. There was a statistically significant different in median mean Communication score between males and females (p = `r round(wilcox.test(mean_comm ~ gender, data = df_analysis)$p.value, 2)`)). 
+
+The median mean Medical Documentation score for male students was `r round(median(df_analysis %>% filter (gender == "Male") %>% pull(mean_md), na.rm = TRUE),2)` and the median mean Medical Documentation score for females was `r round(median(df_analysis %>% filter (gender == "Female") %>% pull(mean_md), na.rm = TRUE),2)`. There was no statistically significant different in median mean Medical Documentation score between groups (p = `r round(wilcox.test(mean_md ~ gender, data = df_analysis)$p.value, 2)`). See table 2 for analysis results. 
+
+```{r Secondary Analysis Table, echo = FALSE}
+
+gender_summary <- df_analysis %>%
+  dplyr::select(gender, mean_comm, mean_md, mean_pe) %>%
+  gtsummary:: tbl_summary(
+    by = gender,
+    statistic = all_continuous() ~ "{median} ({p25}, {p75})",
+    digits = all_continuous() ~ 2,
+    label = list(
+      mean_comm ~ "Communication",
+      mean_md ~ "Medical Documentation",
+      mean_pe ~ "Physical Examination"
+    ),
+    missing = "no"
+  )
+
+
+gender_summary <- gender_summary %>%
+  gtsummary::add_p(
+    test = all_continuous() ~ "wilcox.test"
+  )
+
+gender_summary <- gender_summary %>%
+  gtsummary::modify_caption("**Table 3. OSCE Scores by Gender**")
+
+
+gender_summary
+
+```
+
+```{r Wilcoxon Tests, include = FALSE}
+comm_test <- wilcox.test(mean_comm ~ URM,
+                        data = df_analysis,
+                        exact = FALSE)
+
+md_test <- wilcox.test(mean_md~ URM,
+                        data = df_analysis,
+                        exact = FALSE)
+
+
+pe_test <- wilcox.test(mean_pe ~ URM,
+                        data = df_analysis,
+                        exact = FALSE)
+
+
+#JUST CHECKING
+# t.test(mean_pe ~ URM,
+#        data = df_analysis)
+# 
+# t.test(mean_md ~ URM,
+#        data = df_analysis)
+# 
+# t.test(mean_comm ~ URM,
+#        data = df_analysis)
+
+
+osce_summary <- df_analysis %>%
+  dplyr::mutate(URM = droplevels(URM)) %>%
+  dplyr::select(URM, mean_comm, mean_md, mean_pe) %>%
+  gtsummary:: tbl_summary(
+    by = URM,
+    statistic = all_continuous() ~ "{median} ({p25}, {p75})",
+    digits = all_continuous() ~ 2,
+    label = list(
+      mean_comm ~ "Communication",
+      mean_md ~ "Medical Documentation",
+      mean_pe ~ "Physical Examination"
+    ),
+    missing = "no"
+  )
+
+#osce_summary
+
+osce_summary <- osce_summary %>%
+  gtsummary::add_p(
+    test = all_continuous() ~ "wilcox.test"
+  )
+
+osce_summary <- osce_summary %>%
+  gtsummary::modify_caption("**Table 2. OSCE Scores by URM Status**")
+
+#osce_summary
