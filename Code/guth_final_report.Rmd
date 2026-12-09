@@ -210,14 +210,11 @@ df_analysis <- df_final %>%
 ## Data
 The PI has used this newly gathered dataset to explore issues related to equity within the school of medicine. Data was gathered across different resources and databases at the School of Medicine and combined by Student ID. Data was provided by the investigator in a cleaned dataset (CSV file), restricted to relevant and possibly relevant variables. The dataset includes `r nrow(df)`199 students (rows) and `r ncol(df)`variables. Categorical variables include eleven final and nine clinical course grades, constructed binary pass/fail exam scores, as well as demographic information, such as gender, race and ethnicity and a constructed variable for URM status. Continuous variables include STEP1 and STEP2 exam, and OSCE scores. 
 
-The primary outcome variables are the OSCE scores, formatted as “[P1or2][Season][ScenarioName][ComponentScore]” such as “P1SprBates_PhysExamScore”. Initial data checking revealed that `r sum(df$missing_osce == 16)` students were missing all 16 OSCE scores. The `r sum(df$missing_osce == 16)` missing cases vary across demographic variables, such as URM status, as well as test scores and class grades. These `r sum(df$missing_osce == 16)` were excluded from the analysis, following a complete case analysis approach.
+The primary outcome variables are the OSCE scores, formatted as “[P1or2][Season][ScenarioName][ComponentScore]” such as “P1SprBates_PhysExamScore”. Initial data checking revealed that `r sum(df$missing_osce == 16)` students were missing all 16 OSCE scores. The `r sum(df$missing_osce == 16)` missing cases vary across demographic variables, such as URM status, as well as test scores and class grades. These `r sum(df$missing_osce == 16)` were excluded from the analysis, following a complete case analysis approach. Participants with all OSCE scores missing vary by URM status, gender, class scores and test scores.
 
-Additionally, after reducing the dataset to those with at least 1 OSCE score, there are `r sum(df_reduced$URM == "Unknown", na.rm = TRUE)` students with no available data for their race and ethnicity, currently coded as “Unknown” for URM status. These were also removed from the sample, as URM status is the primary explanatory variable. 
+Additionally, after reducing the dataset to those with at least 1 OSCE score, there are `r sum(df_reduced$URM == "Unknown", na.rm = TRUE)` students with no available data for their race and ethnicity, currently coded as “Unknown” for URM status. These were also removed from the sample, as URM status is the primary explanatory variable. Those excluded from the analysis due to missing URM status included both male and female identified students, and average OSCE scores were not systematically higher or lower than those without missing URM status.
 
-The final analytical sample size is `r nrow(df_analysis)`. 
-
-WRITE SOMETHING HERE ABOUT THE MISSING/DROPPED DATA AND IT'S ASSOCIATION WITH URM AND GENDER.
-
+The final analytical sample size is `r nrow(df_analysis)`
 
 ```{r Table 1 for analytical dataset only, echo = FALSE}
 
@@ -431,13 +428,15 @@ regression_table
 ```
 
 # Discussion
-While URM was not statistically significantly associated with any of the mean OSCE scores, gender was significantly associated with both communication and physical examination scores, with males scoring slightly lower on average than females. [ASK MARY IF THAT'S CONSIDERED A CLINICALLY SIGNIFICANT DIFFERENCE!:-)  3% change changes the grade]
+While URM was not statistically significantly associated with any of the mean OSCE scores, gender was significantly associated with both communication and physical examination scores, with males scoring slightly lower on average than females. Although gender reached statistical significance, none of hte adjusted differences exceeded 3%, the threshold considered clinically significant because a change of this size would shift a letter grade. However, the 95% confidence intervals often extend beyond this threshold, suggesting a fairly high degree of variability. 
 
-This study had several limitations. Because this was an observational study, this analysis assesses association not causation. Additionally, this included data from only one school of medicine, so findings should not be generalized to all medical school students.
+This study had several limitations. Because this was an observational study, this analysis assesses associations between URM status and OSCE scores, and not causation. Additionally, this included data from only one school of medicine, so findings should not be generalized to all medical school students.
 
-Age was not included in this dataset, but should be examined as a possible covariates in future analyses, as age could introduce bias or act as a precision variable. Further research might also explore whether OSCE scores vary by rater, either by individual rater or by rater characteristics. For example, exploring the impact on OSCE scores if the rater has the same URM status as the student. 
+Future analyses could address several factors. Age was not included in this dataset, but should be examined as a possible covariates in future analyses, as age could introduce bias or act as a precision variable. Rater characteristics may also warrant further examination. In particular, examining whether OSCE scores differ according to the demographic characteristics of raters, including whether students receive different scores when evaluated by raters with a shared URM status, could provide additional insight into potential differences in OSCE evaluations. 
 
-# Appendix: Variable Creation & Visualization
+# Appendix
+
+## Variable Creation & Visualization
 
 For this analysis, we created three constructed OSCE variables: Mean Communication Score, Mean Physical Exam Score, and Mean Medical Docucmentation Score, which will be the mean of the Bates, Ramos, Payne, Hyde and Snelling scores for each component. If any participant is missing more than 2 of the component scores to create the mean, they will have a missing value for the constructed variable in question. Using the mean score across the five scenarios allows us to account for missing scenario scores in the case that a student has a score missing for one or two of the scenarios. This approach preserves more data. 
 
@@ -494,12 +493,13 @@ hist_pe
 ```
 </details>
 
-# References
-
-Park, W. B., Kang, S. H., Lee, Y. S., & Myung, S. J. (2015). Does Objective Structured Clinical Examinations Score Reflect the Clinical Reasoning Ability of Medical Students?. The American journal of the medical sciences, 350(1), 64–67. 
+ 
 
 ## AI Use Statement
 ChatGPT was used to support coding in R, particularly for creating publication ready tables using gtsummary, which was new to me and for using inline coding for the text, which was also new to me!
+
+## References
+Park, W. B., Kang, S. H., Lee, Y. S., & Myung, S. J. (2015). Does Objective Structured Clinical Examinations Score Reflect the Clinical Reasoning Ability of Medical Students?. The American journal of the medical sciences, 350(1), 64–67.
 
 ##Software and Package Information
 ```{r Software and Package Information, echo = FALSE}
