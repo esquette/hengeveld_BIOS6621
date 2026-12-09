@@ -4,32 +4,36 @@ author: "Essie Hengeveld"
 date: "`r Sys.Date()`"
 output: html_document
 ---
+**Date last updated:** `r format(Sys.Date(), "%B %d, %Y")` 
 
 ```{r setup, include=FALSE}
-library(tidyverse)
-library(ggplot2)
-library(table1)
-library(here)
-library(gtsummary)
-library(broom.helpers)
+#Install Packages & Package Information
+library(tidyverse) #tidyverse version 2.0.0
+library(here) #here version 1.0.2
+library(gtsummary) #gt summary version 2.6.1
+library(labelled) #labelled version 2.16.1
+
+#Analyses run using R version 4.6.1
+
+#Set up knit options
 
 knitr::opts_chunk$set(message = FALSE, warning = FALSE)
 
 ```
 
 ```{r Data Import, include = FALSE}
+#Save dataframe
 df <- read.csv(here::here("dataRaw", "BIOS6621_Guth_data.csv"))
 
-#Save a backup copy
+#Save a backup copy, just in case.
 df_backup <-df
-
-#Get the backup
-#df<- df_backup
 
 ```
 
 
 ```{r Tidy Variables, include = FALSE}
+#Turn clinical grades and course grades into factors with labels and values
+
 df <- df %>%
   dplyr::mutate(
     across(c(AAC_clinical_grade, CPC_clinical_grade, HAC_clinical_grade, ICAC_clinical_grade, NC_clinical_grade, PC_clinical_grade, RCC_clinical_grade, AAC_Final_Course_Grade, CPC_Final_Course_Grade, EC_Final_Course_Grade, HAC_Final_Course_Grade, ICAC_Final_Course_Grade, MSK_Final_Course_Grade, NC_Final_Course_Grade, OBG_Final_Course_Grade, OPC_Final_Course_Grade, PC_Final_Course_Grade, RCC_Final_Course_Grade, OPC_Clin_Grade_Sub, OPC_Clin_Grade_Anes), 
@@ -39,7 +43,9 @@ df <- df %>%
            ))
 
 
-#Variables EC_clinical_grade and MSK_clinical_grade were in the codebook but not this dataset. 
+#Note:Variables EC_clinical_grade and MSK_clinical_grade were in the codebook but not this dataset. 
+
+#Create labeled variables for demographic variables
 
 df<- df %>%
   dplyr::mutate(URM = 
@@ -86,6 +92,7 @@ This is an exploratory cross-sectional study using data gathered from the school
 
 ```{r Data Cleaning and Table 1, include=FALSE}
 #Clean the data by removing the ones without OSCE scores
+
 osce_scores <- c("P1SprBates_PhysExamScore", 
        "P1SprBates_CommScore",
        "P1SprBates_MedDocScore", 
@@ -108,13 +115,13 @@ df <- df %>%
     missing_osce = rowSums(is.na(across(all_of(osce_scores))))
   ) 
 
-#table(df$missing_osce) #Shows 39 missing all 16 osce scores. Easy to drop those. 
+#table(df$missing_osce) #Shows 39 missing all 16 osce scores. Easy to drop those:
 
 df_reduced <- df %>%
  dplyr:: filter(
     missing_osce <16)
 
-#Leaves us with 160. 
+#Leaves us with 160 in the dataset. 
 
 summary(df_reduced$URM) #Shows 6 people with an unknown URM. 
 
@@ -131,6 +138,8 @@ df_final <- df_reduced %>%
  
 
 ```{r Mean OSCE Scores, echo = FALSE}
+#Create mean scores for each type of OSCE: communication, physical examination, and medical documentation. 
+
 comm_scores <- c(
   "P1SprBates_CommScore",
   "P2FallRamos_CommScore",
@@ -154,12 +163,14 @@ md_scores <- c(
   "P2SpringSnelling_MedDocScore"
 )
 
-
 df_final <- df_final %>%
-  mutate(
+  dplyr::mutate(
     missing_commscore = rowSums(is.na(across(all_of(comm_scores)))),
     missing_mdscore = rowSums(is.na(across(all_of(md_scores)))),
     missing_pescore = rowSums(is.na(across(all_of(pe_scores)))),
+
+    
+#For each, make sure there are at least 3 non-missing scores for each outcome. Communication has 5 scores, Medical Documentation has 4, Physical examination has 6. 
 
     mean_comm = if_else(
       missing_commscore <= 2,
@@ -205,85 +216,174 @@ Additionally, after reducing the dataset to those with at least 1 OSCE score, th
 
 The final analytical sample size is `r nrow(df_analysis)`. 
 
+WRITE SOMETHING HERE ABOUT THE MISSING/DROPPED DATA AND IT'S ASSOCIATION WITH URM AND GENDER.
+
 
 ```{r Table 1 for analytical dataset only, echo = FALSE}
 
+#Create labels 
+df_analysis <- df_analysis %>%
+  labelled::set_variable_labels(
+    gender = "Gender",
+    URM = "Underrepresented in Medicine Status",
+    mean_md = "Medical Documentation",
+    mean_pe = "Physical Examination",
+    mean_comm = "Communication"
+  )
+
+
 table1_analytical <- df_analysis %>%
-  mutate(URM = droplevels(URM))%>%
+  dplyr::mutate(URM = droplevels(URM))%>%
   gtsummary::tbl_summary(by = URM, include = c(
     gender, 
     mean_pe,
     mean_comm, 
     mean_md)) %>%
-    modify_caption("**Table 1: Analytical Dataset**")
+    gtsummary::modify_caption("**Table 1: Participant Characteristics by URM Status**")
   
 
 ```
 
-## Variable Creation & Visualization
-
-For this analysis, we created three constructed OSCE variables: CommScore, PhysExamScore, and MedDocScore, which will be the mean of the Bates, Ramos, Payne, Hyde and Snelling scores for each component. If any participant is missing more than 2 of the component scores to create the mean, they will have a missing value for the constructed variable in question. Using the mean score across the five scenarios allows us to account for missing scenario scores in the case that a student has a score missing for one or two of the scenarios. This approach preserves more data. 
-
-Three new variables were created for this analysis. A mean Comm Score, a mean MedDoc score and a mean PhysExam score, using the applicable components from each testing session. Any individual who is missing more than 2 scores in a given category received a missing for the mean score. The value for mean Comm Score ranges from `r round(min(df_analysis$mean_comm, na.rm = TRUE), 2)` to `r round(max(df_analysis$mean_comm, na.rm = TRUE), 2)`, with a mean of `r round(mean(df_analysis$mean_comm, na.rm = TRUE), 2)` and a median of `r round(median(df_analysis$mean_comm, na.rm = TRUE), 2)`. The value for mean Med Doc ranges from `r round(min(df_analysis$mean_md, na.rm = TRUE), 2)` to `r round(max(df_analysis$mean_md, na.rm = TRUE), 2)`, with a mean of `r round(mean(df_analysis$mean_md, na.rm = TRUE), 2)` and a median of `r round(median(df_analysis$mean_md, na.rm = TRUE), 2)`.  The value for mean Phys Exam ranges from ranges from `r round(min(df_analysis$mean_pe, na.rm = TRUE), 2)` to `r round(max(df_analysis$mean_pe, na.rm = TRUE), 2)`, with a mean of `r round(mean(df_analysis$mean_pe, na.rm = TRUE), 2)` and a median of `r round(median(df_analysis$mean_pe, na.rm = TRUE), 2)`.
 
 
-<details>
-<summary> Click here to view histograms for each constructed variable. </summary>
+<br>
+<br>
+<br>
 
-```{r Histograms, echo = FALSE}
+## Statistical methods
+The statistical hypotheses were that mean OSCE scores in each category (Medical Documentation, Physical Examination, and Communication) differed between URM and non-URM students, after adjusting for gender. The null hypothesis for each outcome is that OSCE scores do not differ between the groups after controlling for gender. Given the connected nature of the three OSCE score components, we used a Bonferroni correction to account for the repeated testing. With a test for each of the three OSCE scores, the adjusted alpha level below which we considered a p-value significant is 0.017.
 
-#Inspect them!
-#hist(df_final$mean_comm)
-#summary(df_final$mean_comm)
+Multiple linear regression was used to assess the association between URM status and OSCE scores, adjusting for gender. The primary explanatory variable was URM status as defined by the School of Medicine, to improve interpretation and allow for more actionable recommendations based on the findings. The primary outcome variables were our constructed mean OSCE scores by category: mean Communication score, mean Medical Documentation Score and mean Physical Examination scores. Gender is included in the model as a precision variable. 
 
+<br>
+<br>
 
-hist_comm <- ggplot2::ggplot(df_analysis, aes(x = mean_comm)) +
-  geom_histogram(binwidth = 3, fill = "steelblue", color = "white")+
-  labs(
-    title = "Distribution of Combined Communication OSCE Scores",
-    x = "Mean Communication Scores",
-    y = "Count"
-  )+
-  theme()
+```{r Linear Regression Models & Table, include = FALSE}
 
-hist_comm
+#Conduct regressions for each outcome
+comm_model <- lm(mean_comm ~ gender + URM, data = df_analysis)
+summary(comm_model)
+plot(comm_model)
 
-#summary(df_final$mean_md)
+md_model <- lm(mean_md ~ gender + URM, data = df_analysis)
+summary(md_model)
+plot(md_model)
 
-hist_md <- ggplot2::ggplot(df_analysis, aes(x = mean_md)) +
-  geom_histogram(binwidth = 3, fill = "steelblue", color = "white")+
-  labs(
-    title = "Distribution of Combined Medical Documentation OSCE Scores",
-    x = "Mean Med Doc Scores",
-    y = "Count"
-  )+
-  theme()
+pe_model <- lm(mean_pe ~ gender + URM, data = df_analysis)
+summary(pe_model)
+plot(pe_model)
 
-hist_md
+#Create tables for each outcome
 
+# Conduct regressions for each outcome
+comm_model <- lm(mean_comm ~ gender + URM, data = df_analysis)
+summary(comm_model)
+plot(comm_model)
 
-hist_pe <- ggplot2::ggplot(df_analysis, aes(x = mean_pe)) +
-  geom_histogram(binwidth = 3, fill = "steelblue", color = "white")+
-  labs(
-    title = "Distribution of Combined Physical Examination OSCE Scores",
-    x = "Mean Physical Exam Scores",
-    y = "Count"
-  )+
-  theme()
+md_model <- lm(mean_md ~ gender + URM, data = df_analysis)
+summary(md_model)
+plot(md_model)
 
-hist_pe
-
-#summary(df_final$mean_pe)
+pe_model <- lm(mean_pe ~ gender + URM, data = df_analysis)
+summary(pe_model)
+plot(pe_model)
 
 
+# Create tables for each outcome
+comm_table <- gtsummary::tbl_regression(
+  comm_model,
+  label = list(
+    URM ~ "URM Status",
+    gender ~ "Gender"
+  ),
+  include = c(URM, gender)
+) %>%
+  gtsummary::modify_header(
+    estimate ~ "**Estimated Difference** (N = {N})"
+  )
+
+md_table <- gtsummary::tbl_regression(
+  md_model,
+  label = list(
+    URM ~ "URM Status",
+    gender ~ "Gender"
+  ),
+  include = c(URM, gender)
+) %>%
+  gtsummary::modify_header(
+    estimate ~ "**Estimated Difference** (N = {N})"
+  )
+
+pe_table <- gtsummary::tbl_regression(
+  pe_model,
+  label = list(
+    URM ~ "URM Status",
+    gender ~ "Gender"
+  ),
+  include = c(URM, gender)
+) %>%
+  gtsummary::modify_header(
+    estimate ~ "**Estimated Difference** (N = {N})"
+  )
+
+
+# Merge regression tables
+regression_table <- gtsummary::tbl_merge(
+  tbls = list(
+    comm_table,
+    md_table,
+    pe_table
+  ),
+  tab_spanner = c(
+    "**Mean Communication**",
+    "**Mean Medical Documentation**",
+    "**Mean Physical Examination**"
+  )
+) %>%
+  gtsummary::modify_caption(
+    "**Table 2. Adjusted Association Between Mean OSCE Scores  and URM Status/Gender**"
+  )
+
+
+# Remove rows with no estimates across all three outcomes
+regression_table <- regression_table %>%
+  gtsummary::modify_table_body(
+    ~ .x %>%
+      dplyr::filter(
+        !(
+          is.na(estimate_1) &
+          is.na(estimate_2) &
+          is.na(estimate_3)
+        )
+      )
+  )
+
+
+# Add statistical significance note
+regression_table <- regression_table %>%
+  gtsummary::modify_source_note(
+    "Note: Statistical significance was assessed at p < 0.017 to account for multiple comparisons across the three primary outcomes using the Bonferroni correction."
+  )
+
+regression_table
 
 ```
-</details>
 
-For each aggregated variable, a box plot below shows the scores grouped by URM status
+# Results
+
+A total of `r nrow(df)` students were included in the original dataset. After removing students with insufficient information in either the outcome (no reported OSCE scores) or primary explanatory variable (Unknown URM status), the final analytical dataset included `r nrow(df_analysis)` students. Of these, roughly a third (n=`r sum(df_analysis$URM == "URM")`, `r round(sum(df_analysis$URM == "URM")/nrow(df_analysis)*100,1)`%) met the criteria for a race or ethnicity considered by the university to be URM. Slightly more than half of the sample identified as female (n=`r sum(df_analysis$gender == "Female")`, `r round(sum(df_analysis$gender == "Female")/nrow(df_analysis)*100,1)`%). See Table 1 below for descriptive statistics of all variables of interest for our primary and exploratory outcomes. 
+
+```{r Table1 Goes Here, echo = FALSE}
+#Call table 1
+table1_analytical 
+```
+
+<br>
+<br>
+
+The box plot below shows mean OSCE scores for grouped by URM status, without adjusting for gender. This figure shows a high degree of variability of mean OSCE scores and minimal differences between median scores among URM and non-URM students. 
 
 ```{r Box Plots, echo = FALSE}
-
 
 #Faceted box plots
 
@@ -306,7 +406,7 @@ faceted_box <- ggplot2::ggplot(df_long, aes(x = URM, y = Score, color = URM)) +
   labs(
     x = "Under Represented in Medicine Status",
     y = "Average Score",
-    title = "Average Scores by URM Status",
+    title = "Figure 1: Distribution of OSCE Scores by URM Status",
     subtitle = "URM student scores appear lower",
     color = "URM Group"
   ) +
@@ -315,127 +415,84 @@ faceted_box <- ggplot2::ggplot(df_long, aes(x = URM, y = Score, color = URM)) +
 faceted_box
 
 ```
-<br>
-<br>
-<br>
-
-## Statistical methods
-The statistical hypotheses were that mean OSCE scores in each category (Medical Documentation, Physical Examination, and Communication) differed between URM and non-URM students, after adjusting for gender. The null hypothesis for each outcome is that OSCE scores do not differ between the groups after controlling for gender. Given the connected nature of the three OSCE score components, we used a Bonferroni correction to account for the repeated testing. With a test for each of the three OSCE scores, the adjusted alpha level below which we considered a p-value significant is 0.017.
-
-Multiple linear regression was used to assess the association between URM status and OSCE scores, adjusting for gender. The primary explanatory variable was URM status as defined by the School of Medicine, to improve interpretation and allow for more actionable recommendations based on the findings. The primary outcome variables were our constructed mean OSCE scores by category: Comm Score, Med Doc Score and Phys Exam scores. Gender is included in the model as a precision variable. 
 
 <br>
-<br>
 
-```{r Linear Regression Models & Table, include = FALSE}
-comm_model <- lm(mean_comm ~ gender + URM, data = df_analysis)
-summary(comm_model)
-plot(comm_model)
+Results of the multiple linear regression analyses for each outcome are shown in Table 2 below. Statistical significance was evaluated using a Bonferroni-adjusted alpha level of 0.017 to account for the three primary outcome comparisons. URM status was not significantly associated with a difference in mean communication scores after controlling for gender (p = `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(p.value_1) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.low_1) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.high_1) %>% round(2)`). However, gender was significantly associated with mean communication scores, with males scoring `r abs(regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(estimate_1) %>% round(1))` points lower than females (p = `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(p.value_1) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.low_1) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.high_1) %>% round(2)`).
 
-md_model <- lm(mean_md ~ gender + URM, data = df_analysis)
-summary(md_model)
-plot(md_model)
-
-pe_model <- lm(mean_pe ~ gender + URM, data = df_analysis)
-summary(pe_model)
-plot(pe_model)
-
-
-
-comm_table <- gtsummary::tbl_regression(
-  comm_model,
-  label = list(
-    URM ~ "URM Status",
-    gender ~ "Gender"
-  ),
-  include = c(URM, gender)
-)
-
-comm_table
-
-
-md_table <- gtsummary::tbl_regression(
-  md_model,
-  label = list(
-    URM ~ "URM Status", 
-    gender ~ "Gender"
-  ),
-  include = c(URM, gender)
-)
-
-md_table
-
-pe_table <- gtsummary::tbl_regression(
-  pe_model,
-  label = list(
-    URM ~ "URM Status",
-    gender ~ "Gender"
-  ))
-
-pe_table
-
-
-regression_table <- gtsummary::tbl_merge(
-  tbls = list(
-    comm_table,
-    pe_table,
-    md_table),
-  tab_spanner = c(
-    "**Mean Communication**",
-    "**Mean Medical Documentation**",
-    "**Mean Physical Examination**"
-  )
-  ) %>%
-  modify_caption("**Table 2. Adjusted Linear Regression Results**")
-
-
-regression_table <- regression_table %>%
-  gtsummary::modify_table_body(
-    ~ .x %>%
-      filter(
-        !(
-          is.na(estimate_1) &
-          is.na(estimate_2) &
-          is.na(estimate_3)
-        )
-      )
-  )
-
-regression_table <- regression_table %>%
-  gtsummary::modify_source_note(
-    "Note: Statistical significance was assessed at p < 0.017 to account for multiple comparisons across the three primary outcomes using the Bonferroni correction."
-  )
-```
-
-# Results
-
-A total of `r nrow(df)` students were included in the original dataset. After removing students with insufficient information in either the outcome (no reported OSCE scores) or primary explanatory variable (Unknown URM status), the final analytical dataset included `r nrow(df_analysis)` students. Of these, roughly a third (n=`r sum(df_analysis$URM == "URM")`, `r round(sum(df_analysis$URM == "URM")/nrow(df_analysis)*100,1)`%) met the criteria for a race or ethnicity considered by the university to be URM. Slightly more than half of the sample identified as female (n=`r sum(df_analysis$gender == "Female")`, `r round(sum(df_analysis$gender == "Female")/nrow(df_analysis)*100,1)`%). See Table 1 below for descriptive statistics of all variables of interest for our primary and exploratory outcomes. 
-
-```{r Table1 Goes Here, echo = FALSE}
-table1_analytical 
-```
-
-<br>
-<br>
-<br>
-
-Results of the multiple linear regression analyses for each outcome are shown in Table 2 below. Statistical significance was evaluated using a Bonferroni-adjusted alpha level of 0.017 to account for the three primary outcome comparisons. URM status was not significantly associated with a difference in mean communication scores after controlling for sex (p = `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(p.value_1) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.low_1) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.high_1) %>% round(2)`). However, gender was significantly associated with mean communication scores, with males scoring `r abs(regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(estimate_1) %>% round(1))` points lower than females (p = `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(p.value_1) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.low_1) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.high_1) %>% round(2)`).
-
-URM status was not significantly associated with mean medical documentation scores after controlling for sex (p = `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(p.value_2) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.low_2) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.high_2) %>% round(2)`). Gender was significantly associated with mean medical documentation scores, with males scoring an average of `r abs(regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(estimate_2) %>% round(1))` points lower than females (p = `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(p.value_2) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.low_2) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.high_2) %>% round(2)`).
+URM status was not significantly associated with mean medical documentation scores after controlling for gender (p = `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(p.value_2) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.low_2) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.high_2) %>% round(2)`). Gender was significantly associated with mean medical documentation scores, with males scoring an average of `r abs(regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(estimate_2) %>% round(1))` points lower than females (p = `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(p.value_2) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.low_2) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.high_2) %>% round(2)`).
 
 URM status was not significantly associated with mean physical examination scores after controlling for gender (p = `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(p.value_3) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.low_3) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.high_3) %>% round(2)`). Gender was also not significantly associated with mean physical examination scores (p = `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(p.value_3) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.low_3) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.high_3) %>% round(2)`).
 
 
 ```{r Table 2 of findings goes here, echo = FALSE}
+#Call results table
 regression_table
 ```
 
 # Discussion
-While URM was not statistically significantly associated with any of the mean OSCE scores, sex was significantly associated with both communication and physical examination scores, with males scoring slightly lower on average than females. [ASK MARY IF THAT'S CONSIDERED A CLINICALLY SIGNIFICANT DIFFERENCE!:-)]
+While URM was not statistically significantly associated with any of the mean OSCE scores, gender was significantly associated with both communication and physical examination scores, with males scoring slightly lower on average than females. [ASK MARY IF THAT'S CONSIDERED A CLINICALLY SIGNIFICANT DIFFERENCE!:-)  3% change changes the grade]
 
-This study had several limitations. This study used cross-sectional data with limited information about temporality. Therefore, no causality can be determined using these data. Additionally, this included data from only one school of medicine, so findings should not be generalized to all medical school students.
+This study had several limitations. Because this was an observational study, this analysis assesses association not causation. Additionally, this included data from only one school of medicine, so findings should not be generalized to all medical school students.
 
 Age was not included in this dataset, but should be examined as a possible covariates in future analyses, as age could introduce bias or act as a precision variable. Further research might also explore whether OSCE scores vary by rater, either by individual rater or by rater characteristics. For example, exploring the impact on OSCE scores if the rater has the same URM status as the student. 
+
+# Appendix: Variable Creation & Visualization
+
+For this analysis, we created three constructed OSCE variables: Mean Communication Score, Mean Physical Exam Score, and Mean Medical Docucmentation Score, which will be the mean of the Bates, Ramos, Payne, Hyde and Snelling scores for each component. If any participant is missing more than 2 of the component scores to create the mean, they will have a missing value for the constructed variable in question. Using the mean score across the five scenarios allows us to account for missing scenario scores in the case that a student has a score missing for one or two of the scenarios. This approach preserves more data. 
+
+Three new variables were created for this analysis. A mean Comm Score, a mean MedDoc score and a mean PhysExam score, using the applicable components from each testing session. Any individual who is missing more than 2 scores in a given category received a missing for the mean score. The value for mean Comm Score ranges from `r round(min(df_analysis$mean_comm, na.rm = TRUE), 2)` to `r round(max(df_analysis$mean_comm, na.rm = TRUE), 2)`, with a mean of `r round(mean(df_analysis$mean_comm, na.rm = TRUE), 2)` and a median of `r round(median(df_analysis$mean_comm, na.rm = TRUE), 2)`. The value for mean Med Doc ranges from `r round(min(df_analysis$mean_md, na.rm = TRUE), 2)` to `r round(max(df_analysis$mean_md, na.rm = TRUE), 2)`, with a mean of `r round(mean(df_analysis$mean_md, na.rm = TRUE), 2)` and a median of `r round(median(df_analysis$mean_md, na.rm = TRUE), 2)`.  The value for mean Phys Exam ranges from ranges from `r round(min(df_analysis$mean_pe, na.rm = TRUE), 2)` to `r round(max(df_analysis$mean_pe, na.rm = TRUE), 2)`, with a mean of `r round(mean(df_analysis$mean_pe, na.rm = TRUE), 2)` and a median of `r round(median(df_analysis$mean_pe, na.rm = TRUE), 2)`.
+
+<details>
+<summary> Click here to view histograms for each constructed variable. </summary>
+
+```{r Histograms, echo = FALSE}
+
+#Inspect them!
+#hist(df_final$mean_comm)
+#summary(df_final$mean_comm)
+
+
+hist_comm <- ggplot2::ggplot(df_analysis, aes(x = mean_comm)) +
+  geom_histogram(binwidth = 3, fill = "steelblue", color = "white")+
+  labs(
+    title = "Plot __ : Distribution of Combined Communication OSCE Scores",
+    x = "Mean Communication Scores",
+    y = "Count"
+  )+
+  theme()
+
+hist_comm
+
+#summary(df_final$mean_md)
+
+hist_md <- ggplot2::ggplot(df_analysis, aes(x = mean_md)) +
+  geom_histogram(binwidth = 3, fill = "steelblue", color = "white")+
+  labs(
+    title = "Plot ___: Distribution of Combined Medical Documentation OSCE Scores",
+    x = "Mean Med Doc Scores",
+    y = "Count"
+  )+
+  theme()
+
+hist_md
+
+
+hist_pe <- ggplot2::ggplot(df_analysis, aes(x = mean_pe)) +
+  geom_histogram(binwidth = 3, fill = "steelblue", color = "white")+
+  labs(
+    title = "Plot __: Distribution of Combined Physical Examination OSCE Scores",
+    x = "Mean Physical Exam Scores",
+    y = "Count"
+  )+
+  theme()
+
+hist_pe
+
+#summary(df_final$mean_pe)
+
+```
+</details>
 
 # References
 
@@ -444,4 +501,7 @@ Park, W. B., Kang, S. H., Lee, Y. S., & Myung, S. J. (2015). Does Objective Stru
 ## AI Use Statement
 ChatGPT was used to support coding in R, particularly for creating publication ready tables using gtsummary, which was new to me and for using inline coding for the text, which was also new to me!
 
-
+##Software and Package Information
+```{r Software and Package Information, echo = FALSE}
+sessionInfo()
+```
