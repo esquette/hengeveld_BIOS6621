@@ -6,6 +6,7 @@ Details about the files:
   
 File | Description
 ---|---------------------------------------------------------------------
+guth_final_report.html | Final - Guth Final Report.html knitted report
 SOW_Hengeveld.docx | Midterm - Scope of Work Word Document
 SOW_Hengeveld_Draft mds.docx | Midterm - Mary's feedback on Essie's SOW 
 Guth_Data_Checking.Rmd | Midterm data checking code
