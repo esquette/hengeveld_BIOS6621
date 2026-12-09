@@ -1,5 +1,7 @@
 This folder contains all the code for this course. 
 
+Data received from Dr Guth on 9/23/26. No data saved in Git. 
+
 The final report is in the HTML file labeled "guth_final_report.html" duplicated both here and in the reports folder.
   
 Details about the files in this folder:
