@@ -121,6 +121,14 @@ df_reduced <- df %>%
  dplyr:: filter(
     missing_osce <16)
 
+df <- df %>%
+  dplyr:: mutate(
+   all_osce = case_when(
+      missing_osce == 16 ~ "All missing",
+      missing_osce < 16 ~ "Not all missing"
+    )
+  )
+
 #Leaves us with 160 in the dataset. 
 
 summary(df_reduced$URM) #Shows 6 people with an unknown URM. 
@@ -131,6 +139,11 @@ df_final <- df_reduced %>%
   dplyr::filter (URM != "Unknown")
 
 #Easy drop. Leaves us with 154.
+
+table(df$all_osce, df$gender)
+
+table(df$all_osce, df$URM)
+
 
 
 ```
@@ -191,6 +204,7 @@ df_final <- df_final %>%
     )
   )
 
+
 ```
 
 
@@ -208,13 +222,15 @@ df_analysis <- df_final %>%
 
 
 ## Data
-The PI has used this newly gathered dataset to explore issues related to equity within the school of medicine. Data was gathered across different resources and databases at the School of Medicine and combined by Student ID. Data was provided by the investigator in a cleaned dataset (CSV file), restricted to relevant and possibly relevant variables. The dataset includes `r nrow(df)`199 students (rows) and `r ncol(df)`variables. Categorical variables include eleven final and nine clinical course grades, constructed binary pass/fail exam scores, as well as demographic information, such as gender, race and ethnicity and a constructed variable for URM status. Continuous variables include STEP1 and STEP2 exam, and OSCE scores. 
+The PI has used this newly gathered dataset to explore issues related to equity within the school of medicine. Data was gathered across different resources and databases at the School of Medicine and combined by Student ID. Data was provided by the investigator in a cleaned dataset (CSV file), restricted to relevant and possibly relevant variables. The dataset includes `r nrow(df)` students (rows) and `r ncol(df)` variables. Categorical variables include eleven final and nine clinical course grades, constructed binary pass/fail exam scores, as well as demographic information, such as gender, race and ethnicity and a constructed variable for URM status. Continuous variables include STEP1 and STEP2 exam, and OSCE scores. 
 
-The primary outcome variables are the OSCE scores, formatted as “[P1or2][Season][ScenarioName][ComponentScore]” such as “P1SprBates_PhysExamScore”. Initial data checking revealed that `r sum(df$missing_osce == 16)` students were missing all 16 OSCE scores. The `r sum(df$missing_osce == 16)` missing cases vary across demographic variables, such as URM status, as well as test scores and class grades. These `r sum(df$missing_osce == 16)` were excluded from the analysis, following a complete case analysis approach. Participants with all OSCE scores missing vary by URM status, gender, class scores and test scores.
+The primary outcome variables are the OSCE scores. Mean scores were created for each OSCE topic: Communication, Medical Documentation and Physical Examination. These became our primay outcome variables. See Appendix for a detailed description of the creation of these variables, as well as visualizations of their distributions. Initial data checking revealed that `r sum(df$missing_osce == 16)` students were missing all 16 OSCE scores. The `r sum(df$missing_osce == 16)` missing cases vary across demographic variables, such as URM status, as well as test scores and class grades. These `r sum(df$missing_osce == 16)` were excluded from the analysis, following a complete case analysis approach. Missingness in OSCE scores was found not to be associated with either URM status or gender. 
 
-Additionally, after reducing the dataset to those with at least 1 OSCE score, there are `r sum(df_reduced$URM == "Unknown", na.rm = TRUE)` students with no available data for their race and ethnicity, currently coded as “Unknown” for URM status. These were also removed from the sample, as URM status is the primary explanatory variable. Those excluded from the analysis due to missing URM status included both male and female identified students, and average OSCE scores were not systematically higher or lower than those without missing URM status.
+Additionally, after reducing the dataset to those with at least 1 OSCE score, there are `r sum(df_reduced$URM == "Unknown", na.rm = TRUE)` students with no available data for their race and ethnicity, currently coded as “Unknown” for URM status. These were also removed from the sample, as URM status is the primary explanatory variable. Those excluded from the analysis due to missing URM status included both male and female identified students, and average OSCE scores were not systematically higher or lower than those without missing URM status. 
 
-The final analytical sample size is `r nrow(df_analysis)`
+The final analytical sample size is `r nrow(df_analysis)` students. 
+
+<br>
 
 ```{r Table 1 for analytical dataset only, echo = FALSE}
 
@@ -242,9 +258,6 @@ table1_analytical <- df_analysis %>%
 ```
 
 
-
-<br>
-<br>
 <br>
 
 ## Statistical methods
@@ -252,7 +265,6 @@ The statistical hypotheses were that mean OSCE scores in each category (Medical 
 
 Multiple linear regression was used to assess the association between URM status and OSCE scores, adjusting for gender. The primary explanatory variable was URM status as defined by the School of Medicine, to improve interpretation and allow for more actionable recommendations based on the findings. The primary outcome variables were our constructed mean OSCE scores by category: mean Communication score, mean Medical Documentation Score and mean Physical Examination scores. Gender is included in the model as a precision variable. 
 
-<br>
 <br>
 
 ```{r Linear Regression Models & Table, include = FALSE}
@@ -366,16 +378,17 @@ regression_table
 
 ```
 
+<br>
+
 # Results
 
-A total of `r nrow(df)` students were included in the original dataset. After removing students with insufficient information in either the outcome (no reported OSCE scores) or primary explanatory variable (Unknown URM status), the final analytical dataset included `r nrow(df_analysis)` students. Of these, roughly a third (n=`r sum(df_analysis$URM == "URM")`, `r round(sum(df_analysis$URM == "URM")/nrow(df_analysis)*100,1)`%) met the criteria for a race or ethnicity considered by the university to be URM. Slightly more than half of the sample identified as female (n=`r sum(df_analysis$gender == "Female")`, `r round(sum(df_analysis$gender == "Female")/nrow(df_analysis)*100,1)`%). See Table 1 below for descriptive statistics of all variables of interest for our primary and exploratory outcomes. 
+A total of `r nrow(df)` students were included in the original dataset. After removing students with insufficient information in either the outcome (no reported OSCE scores) or primary explanatory variable (Unknown URM status), the final analytical dataset included `r nrow(df_analysis)` students. Of these, roughly a third (n=`r sum(df_analysis$URM == "URM")`, `r round(sum(df_analysis$URM == "URM")/nrow(df_analysis)*100,1)`%) met the criteria for a race or ethnicity considered by the university to be URM. Slightly more than half of the sample identified as female (n=`r sum(df_analysis$gender == "Female")`, `r round(sum(df_analysis$gender == "Female")/nrow(df_analysis)*100,1)`%). See Table 1 below for descriptive statistics of all variables of interest for our analysis.
 
 ```{r Table1 Goes Here, echo = FALSE}
 #Call table 1
 table1_analytical 
 ```
 
-<br>
 <br>
 
 Figure 1 below shows mean OSCE scores for grouped by URM status, without adjusting for gender. This figure shows a high degree of variability of mean OSCE scores and minimal differences between median scores among URM and non-URM students. 
@@ -417,11 +430,11 @@ faceted_box
 
 Results of the multiple linear regression analyses for each outcome are shown in Table 2 below. Statistical significance was evaluated using a Bonferroni-adjusted alpha level of 0.017 to account for the three primary outcome comparisons. 
 
-URM status was not significantly associated with a difference in mean communication scores after controlling for gender, with adjusted estimated difference between URM and non URM students of `r (regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(estimate_1) %>% round(1))` (p = `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(p.value_1) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.low_1) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.high_1) %>% round(2)`). However, gender was significantly associated with mean communication scores, with males scoring `r abs(regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(estimate_1) %>% round(1))` points lower than females (p = `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(p.value_1) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.low_1) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.high_1) %>% round(2)`).
+URM status was not significantly associated with a difference in mean <b> communication scores </b> after controlling for gender, with adjusted estimated difference between URM and non URM students of `r (regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(estimate_1) %>% round(1))` (p = `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(p.value_1) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.low_1) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.high_1) %>% round(2)`). However, gender was significantly associated with mean communication scores, with males scoring `r abs(regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(estimate_1) %>% round(1))` points lower than females (p = `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(p.value_1) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.low_1) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.high_1) %>% round(2)`).
 
-URM status was not significantly associated with mean medical documentation scores after controlling for gender, with an estimated adjusted difference between URM and non-URM students of `r (regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(estimate_2) %>% round(1))` (p = `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(p.value_2) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.low_2) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.high_2) %>% round(2)`). Gender was not significantly associated with mean medical documentation scores, with estimates showing males scoring an average of `r abs(regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(estimate_2) %>% round(1))` points lower than females (p = `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(p.value_2) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.low_2) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.high_2) %>% round(2)`).
+URM status was not significantly associated with mean <b> medical documentation </b> scores after controlling for gender, with an estimated adjusted difference between URM and non-URM students of `r (regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(estimate_2) %>% round(1))` (p = `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(p.value_2) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.low_2) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.high_2) %>% round(2)`). Gender was not significantly associated with mean medical documentation scores, with estimates showing males scoring an average of `r abs(regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(estimate_2) %>% round(1))` points lower than females (p = `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(p.value_2) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.low_2) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.high_2) %>% round(2)`).
 
-URM status was not significantly associated with mean physical examination scores after controlling for gender, with an adjusted estimated difference of `r (regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(estimate_3) %>% round(1))` between URM and non-URM students (p = `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(p.value_3) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.low_3) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.high_3) %>% round(2)`). Gender was significantly associated with mean physical examination scores, with males scoring an average of `r abs(regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(estimate_3) %>% round(1))` points lower than females (p = `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(p.value_3) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.low_3) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.high_3) %>% round(2)`).
+URM status was not significantly associated with mean <b> physical examination scores </b> after controlling for gender, with an adjusted estimated difference of `r (regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(estimate_3) %>% round(1))` between URM and non-URM students (p = `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(p.value_3) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.low_3) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "URM", label == "URM") %>% pull(conf.high_3) %>% round(2)`). Gender was significantly associated with mean physical examination scores, with males scoring an average of `r abs(regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(estimate_3) %>% round(1))` points lower than females (p = `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(p.value_3) %>% round(3)`, 95% CI: `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.low_3) %>% round(2)`, `r regression_table$table_body %>% filter(variable == "gender", label == "Male") %>% pull(conf.high_3) %>% round(2)`).
 
 
 ```{r Table 2 of findings goes here, echo = FALSE}
@@ -430,11 +443,11 @@ regression_table
 ```
 
 # Discussion
-While URM was not statistically significantly associated with any of the mean OSCE scores, gender was significantly associated with both communication and physical examination scores, with males scoring slightly lower on average than females. Although gender reached statistical significance, none of hte adjusted differences exceeded 3%, the threshold considered clinically significant because a change of this size would shift a letter grade. However, the 95% confidence intervals were approximately 3 percentage points wide, suggesting some uncertainty in the precision of estimate ddifferences. 
+While URM was not statistically significantly associated with any of the mean OSCE scores, gender was significantly associated with both communication and physical examination scores, with males scoring slightly lower on average than females. Although gender reached statistical significance, none of the adjusted differences exceeded 3%, the threshold considered clinically significant because a change of this size would shift a letter grade. However, the 95% confidence intervals were approximately three percentage points wide, suggesting some uncertainty in the precision of estimate differences. 
 
 This study had several limitations. Because this was an observational study, this analysis assesses associations between URM status and OSCE scores, and not causation. Additionally, this included data from only one school of medicine, so findings should not be generalized to all medical school students.
 
-Future analyses could address several factors. Age was not included in this dataset, but should be examined as a possible covariates in future analyses, as age could act as a source of rater bias, a confounder, or act as a precision variable. Rater characteristics may also warrant further examination. In particular, examining whether OSCE scores differ according to the demographic characteristics of raters, including whether students receive different scores when evaluated by raters with a shared URM status, could provide additional insight into potential differences in OSCE evaluations. 
+Future analyses could address several factors. Age was not included in this data set, but should be examined as a possible covariates in future analyses, as age could act as a source of rater bias, a confounder, or act as a precision variable. Rater characteristics may also warrant further examination. In particular, examining whether OSCE scores differ according to the demographic characteristics of raters, including whether students receive different scores when evaluated by raters with a shared URM status, could provide additional insight into potential differences in OSCE evaluations. 
 
 # Appendix
 
@@ -442,7 +455,7 @@ Future analyses could address several factors. Age was not included in this data
 
 For this analysis, we created three constructed OSCE variables: Mean Communication Score, Mean Physical Exam Score, and Mean Medical Docucmentation Score, which will be the mean of the Bates, Ramos, Payne, Hyde and Snelling scores for each component. If any participant is missing more than 2 of the component scores to create the mean, they will have a missing value for the constructed variable in question. Using the mean score across the five scenarios allows us to account for missing scenario scores in the case that a student has a score missing for one or two of the scenarios. This approach preserves more data. 
 
-Three new variables were created for this analysis. A mean Comm Score, a mean MedDoc score and a mean PhysExam score, using the applicable components from each testing session. Any individual who is missing more than 2 scores in a given category received a missing for the mean score. The value for mean Comm Score ranges from `r round(min(df_analysis$mean_comm, na.rm = TRUE), 2)` to `r round(max(df_analysis$mean_comm, na.rm = TRUE), 2)`, with a mean of `r round(mean(df_analysis$mean_comm, na.rm = TRUE), 2)` and a median of `r round(median(df_analysis$mean_comm, na.rm = TRUE), 2)`. The value for mean Med Doc ranges from `r round(min(df_analysis$mean_md, na.rm = TRUE), 2)` to `r round(max(df_analysis$mean_md, na.rm = TRUE), 2)`, with a mean of `r round(mean(df_analysis$mean_md, na.rm = TRUE), 2)` and a median of `r round(median(df_analysis$mean_md, na.rm = TRUE), 2)`.  The value for mean Phys Exam ranges from ranges from `r round(min(df_analysis$mean_pe, na.rm = TRUE), 2)` to `r round(max(df_analysis$mean_pe, na.rm = TRUE), 2)`, with a mean of `r round(mean(df_analysis$mean_pe, na.rm = TRUE), 2)` and a median of `r round(median(df_analysis$mean_pe, na.rm = TRUE), 2)`.
+Three new variables were created for this analysis. A mean Communication Score, a mean medical documentation score and a mean Physical Examination score, using the applicable components from each testing session. Any individual who is missing more than 2 scores in a given category received a missing for the mean score. The value for mean Communication Score ranges from `r round(min(df_analysis$mean_comm, na.rm = TRUE), 2)` to `r round(max(df_analysis$mean_comm, na.rm = TRUE), 2)`, with a mean of `r round(mean(df_analysis$mean_comm, na.rm = TRUE), 2)` and a median of `r round(median(df_analysis$mean_comm, na.rm = TRUE), 2)`. The value for mean Medical Documentation ranges from `r round(min(df_analysis$mean_md, na.rm = TRUE), 2)` to `r round(max(df_analysis$mean_md, na.rm = TRUE), 2)`, with a mean of `r round(mean(df_analysis$mean_md, na.rm = TRUE), 2)` and a median of `r round(median(df_analysis$mean_md, na.rm = TRUE), 2)`.  The value for mean Physical Examination ranges from ranges from `r round(min(df_analysis$mean_pe, na.rm = TRUE), 2)` to `r round(max(df_analysis$mean_pe, na.rm = TRUE), 2)`, with a mean of `r round(mean(df_analysis$mean_pe, na.rm = TRUE), 2)` and a median of `r round(median(df_analysis$mean_pe, na.rm = TRUE), 2)`.
 
 <details>
 <summary> Click here to view histograms for each constructed variable. </summary>
@@ -457,7 +470,7 @@ Three new variables were created for this analysis. A mean Comm Score, a mean Me
 hist_comm <- ggplot2::ggplot(df_analysis, aes(x = mean_comm)) +
   geom_histogram(binwidth = 3, fill = "steelblue", color = "white")+
   labs(
-    title = "Plot __ : Distribution of Combined Communication OSCE Scores",
+    title = "Plot 2 : Distribution of Combined Communication OSCE Scores",
     x = "Mean Communication Scores",
     y = "Count"
   )+
@@ -470,7 +483,7 @@ hist_comm
 hist_md <- ggplot2::ggplot(df_analysis, aes(x = mean_md)) +
   geom_histogram(binwidth = 3, fill = "steelblue", color = "white")+
   labs(
-    title = "Plot ___: Distribution of Combined Medical Documentation OSCE Scores",
+    title = "Plot 3: Distribution of Combined Medical Documentation OSCE Scores",
     x = "Mean Med Doc Scores",
     y = "Count"
   )+
@@ -482,7 +495,7 @@ hist_md
 hist_pe <- ggplot2::ggplot(df_analysis, aes(x = mean_pe)) +
   geom_histogram(binwidth = 3, fill = "steelblue", color = "white")+
   labs(
-    title = "Plot __: Distribution of Combined Physical Examination OSCE Scores",
+    title = "Plot 4: Distribution of Combined Physical Examination OSCE Scores",
     x = "Mean Physical Exam Scores",
     y = "Count"
   )+
@@ -503,7 +516,7 @@ ChatGPT was used to support coding in R, particularly for creating publication r
 ## References
 Park, W. B., Kang, S. H., Lee, Y. S., & Myung, S. J. (2015). Does Objective Structured Clinical Examinations Score Reflect the Clinical Reasoning Ability of Medical Students?. The American journal of the medical sciences, 350(1), 64–67.
 
-##Software and Package Information
+## Software and Package Information
 ```{r Software and Package Information, echo = FALSE}
 sessionInfo()
 ```
