@@ -1,5 +1,7 @@
 # Dissemination
-  
+Nothing here for Statistical Consulting. :-)  
+
+
 This folder contains abstracts, posters, papers and anything else produced for dissemination.  
   
 Details about the files:  
